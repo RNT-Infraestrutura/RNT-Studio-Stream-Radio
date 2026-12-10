@@ -9,9 +9,12 @@ on:
     paths: ["src/**", "installer/**", ".github/workflows/build-windows.yml"]
 
 env:
-  # Versão do FFmpeg (build "essentials" do gyan.dev, que inclui libsrt).
-  # Lista de versões: https://www.gyan.dev/ffmpeg/builds/
+  # FFmpeg: build "essentials" do gyan.dev (inclui libsrt), baixado do espelho oficial no GitHub
+  # (github.com/GyanD/codexffmpeg/releases). O gyan.dev responde 503 aos runners do GitHub.
+  # Ao trocar a versão, atualize também o SHA-256: é o valor publicado em
+  # https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-<versão>-essentials_build.zip.sha256
   FFMPEG_VERSION: "9.1"
+  FFMPEG_SHA256: "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
 
 jobs:
   build:
@@ -34,30 +37,26 @@ jobs:
         shell: pwsh
         run: dotnet publish src/RntStudioStreamRadio/RntStudioStreamRadio.csproj -c Release -p:Version=${{ steps.ver.outputs.version }} -o build/app
 
-      # Guarda o pacote do FFmpeg entre execuções: o gyan.dev só é consultado quando a versão muda
-      # (o site às vezes responde 503 por sobrecarga).
+      # Guarda o pacote entre execuções: só baixa de novo quando a versão muda.
       - name: Cache do FFmpeg
         id: ffcache
         uses: actions/cache@v4
         with:
-          path: |
-            ffmpeg.zip
-            ffmpeg.zip.sha256
-          key: ffmpeg-${{ env.FFMPEG_VERSION }}-essentials
+          path: ffmpeg.zip
+          key: ffmpeg-${{ env.FFMPEG_VERSION }}-essentials-${{ env.FFMPEG_SHA256 }}
 
       - name: Baixar FFmpeg
         if: steps.ffcache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          $base = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$env:FFMPEG_VERSION-essentials_build.zip"
-          # Novas tentativas em erro temporário (ex.: 503), 20 s entre elas.
-          Invoke-WebRequest $base -OutFile ffmpeg.zip -MaximumRetryCount 5 -RetryIntervalSec 20
-          Invoke-WebRequest "$base.sha256" -OutFile ffmpeg.zip.sha256 -MaximumRetryCount 5 -RetryIntervalSec 20
+          $url = "https://github.com/GyanD/codexffmpeg/releases/download/$env:FFMPEG_VERSION/ffmpeg-$env:FFMPEG_VERSION-essentials_build.zip"
+          # Novas tentativas em erro temporário, 15 s entre elas.
+          Invoke-WebRequest $url -OutFile ffmpeg.zip -MaximumRetryCount 3 -RetryIntervalSec 15
 
       - name: Conferir SHA-256 e preparar FFmpeg
         shell: pwsh
         run: |
-          $esperado = ((Get-Content ffmpeg.zip.sha256 -Raw).Trim() -split '\s+')[0].ToLower()
+          $esperado = $env:FFMPEG_SHA256.ToLower()
           $obtido = (Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash.ToLower()
           if ($esperado -ne $obtido) { throw "SHA-256 do FFmpeg não confere: esperado $esperado, obtido $obtido" }
           Expand-Archive ffmpeg.zip -DestinationPath ffx
