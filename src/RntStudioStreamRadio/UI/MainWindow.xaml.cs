@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     private bool _updOcupado;
     private Version? _updAvisada;
     private readonly DispatcherTimer _updTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private readonly DispatcherTimer _pedidoTimer = new() { Interval = TimeSpan.FromSeconds(1) };   // instalador pedindo para fechar
 
     public MainWindow()
     {
@@ -72,6 +73,9 @@ public partial class MainWindow : Window
         CollectionViewSourceFilter();
 
         WireEvents();
+        // Começa já no construtor: não depende do resto da inicialização (que pode estar esperando a conexão).
+        _pedidoTimer.Tick += async (_, _) => { if (!_saindo && Updater.PedidoDeFechamento()) await FecharParaAtualizar(); };
+        _pedidoTimer.Start();
         CarregarFormulario();
         AtualizarCabecalho();
         AplicarEstado(EngineState.Parado, "");
@@ -782,16 +786,31 @@ public partial class MainWindow : Window
         await Encerrar("Aplicativo encerrado pelo operador.");
     }
 
-    private async Task Encerrar(string motivo)
+    private async Task Encerrar(string motivo, Action? antesDeSair = null)
     {
         _saindo = true;
         _updTimer.Stop();
+        _pedidoTimer.Stop();
         await _engine.StopAsync();
         Logger.Info(motivo);
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _ping.Dispose();
+        antesDeSair?.Invoke();
         Close();
         Application.Current.Shutdown();
+    }
+
+    /// <summary>
+    /// O instalador (de uma atualização pelo app ou rodado à mão) pediu para fechar antes de trocar os arquivos.
+    /// Para a transmissão com calma, deixa a marca para voltar ao ar e avisa o instalador que pode seguir.
+    /// </summary>
+    private async Task FecharParaAtualizar()
+    {
+        _pedidoTimer.Stop();
+        bool noAr = _engine.Rodando && _state != EngineState.Monitorando;
+        if (noAr) Updater.MarcarRetomar();
+        Logger.Warn("O instalador pediu para fechar o app" + (noAr ? ": a rádio volta ao ar sozinha quando o app reabrir." : "."));
+        await Encerrar("Fechado para a atualização.", Updater.ConfirmarFechamento);
     }
 
     // =====================================================================
@@ -867,14 +886,25 @@ public partial class MainWindow : Window
             var setup = await Updater.BaixarAsync(u, prog);
             Logger.Ok("Download conferido (SHA-256 confere). Confirme a instalação na janela do Windows.");
             UpdSub.Text = "Confirme a instalação na janela do Windows…";
-            try { Updater.Instalar(setup, u.Sha256, noAr); }
+            Process instalador;
+            try { instalador = Updater.Instalar(setup, u.Sha256); }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
                 Logger.Warn("Atualização cancelada na confirmação do Windows. Nada foi alterado.");
                 UpdSub.Text = "Cancelada na confirmação do Windows.";
                 return;
             }
-            await Encerrar($"Fechando para instalar a versão {u.Versao.ToString(3)}" + (noAr ? " (volta ao ar sozinho)." : "."));
+            // Daqui em diante quem fecha o app é o instalador (FecharParaAtualizar). Se ele terminar e o app
+            // continuar aberto, a instalação não aconteceu: a transmissão segue como estava.
+            int codigo;
+            using (instalador)
+            {
+                await instalador.WaitForExitAsync();
+                codigo = instalador.ExitCode;
+            }
+            if (_saindo) return;
+            Logger.Warn($"O instalador terminou sem atualizar (código {codigo}). A confirmação do Windows pode ter sido cancelada; detalhes em logs\\atualizacao-*.log.");
+            UpdSub.Text = "Instalação não concluída. Veja o log.";
         }
         catch (Exception ex)
         {

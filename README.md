@@ -48,8 +48,13 @@ git tag -a v1.0.2 -m "RNT Studio Stream Radio 1.0.2" && git push origin v1.0.2
 **Como a atualização funciona**
 1. O app consulta `https://api.github.com/repos/infraestruturaNT/RNT-Studio-Stream-Radio/releases/latest` (sem token, por isso o repositório precisa ser **público**) e compara a versão da tag com a instalada.
 2. Em **Atualizar agora**, baixa o `Setup.exe` para `%LocalAppData%\RNT Studio Stream Radio\updates` e confere o SHA-256 informado pelo GitHub. Arquivo que não confere é descartado.
-3. Pede a confirmação de administrador do Windows (UAC). Se cancelar, nada muda e a rádio continua no ar.
-4. Fecha o app (a rádio sai do ar por cerca de 30 s), instala em modo silencioso e reabre o app como o usuário logado. Se estava no ar, volta a transmitir sozinho. Se a instalação falhar, a versão antiga é reaberta. Log da instalação: `%ProgramData%\RNT Studio Stream Radio\logs\atualizacao-*.log`.
+3. Abre o instalador em modo silencioso. É o **próprio instalador** que pede a confirmação de administrador do Windows (UAC). Se cancelar, nada muda e a rádio continua no ar.
+4. Antes de trocar os arquivos, o instalador grava o pedido `%ProgramData%\RNT Studio Stream Radio\atualizando`. O app vê o pedido, para a transmissão com calma, responde com `atualizando.ok` e fecha. A rádio fica fora do ar por cerca de 30 s. Se o app não responder, o instalador fecha o que sobrar pelo Restart Manager do Windows.
+5. No fim, o instalador reabre o app como o usuário logado (nunca como administrador). Se estava no ar, volta a transmitir sozinho. Log da instalação: `%ProgramData%\RNT Studio Stream Radio\logs\atualizacao-*.log`.
+
+O mesmo combinado vale quando alguém roda o `Setup.exe` à mão com o app aberto: o app fecha sozinho e, se estava no ar, volta a transmitir quando for reaberto (em até 30 min).
+
+> **Antivírus:** até a v1.0.3 o app reabria a si mesmo por um script PowerShell oculto (`-EncodedCommand`), o que o Kaspersky classificou como comportamento de malware (`PDM:Trojan.Win32.Generic`). A partir da v1.0.4 não há PowerShell nem `runas` no app. Quem atualiza **a partir da v1.0.2 ou v1.0.3** ainda passa pelo método antigo: nesses PCs, instale a v1.0.4 baixando o `Setup.exe` da página de Releases. O executável ainda não tem assinatura digital, o que por si só aumenta a desconfiança de antivírus.
 
 Código em `src/RntStudioStreamRadio` (.NET 8 WPF); script do instalador em `installer/RntStudioStreamRadio.iss`.
 

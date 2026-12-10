@@ -143,57 +143,53 @@ public static class Updater
     }
 
     /// <summary>
-    /// Confere o hash de novo com o arquivo travado contra escrita e inicia o instalador como administrador (UAC).
-    /// Lança Win32Exception 1223 se o operador cancelar a confirmação do Windows.
+    /// Confere o hash de novo com o arquivo travado contra escrita e abre o instalador em modo silencioso.
+    /// Sem "runas" e sem script auxiliar: o próprio instalador pede a confirmação do Windows (UAC), pede ao app
+    /// para fechar (ver <see cref="PedidoDeFechamento"/>) e, no fim, reabre o app como o usuário logado.
+    /// Retorna o processo do instalador: se ele terminar com o app ainda aberto, a instalação não aconteceu
+    /// (confirmação cancelada ou falha).
     /// </summary>
-    public static void Instalar(string setup, string sha256, bool retomarTransmissao)
+    public static Process Instalar(string setup, string sha256)
     {
         using var trava = new FileStream(setup, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (Convert.ToHexString(SHA256.HashData(trava)).ToLowerInvariant() != sha256)
             throw new UpdateException("o instalador foi alterado depois do download; atualização cancelada.");
 
-        if (retomarTransmissao) File.WriteAllText(MarcaRetomar, DateTime.Now.ToString("O"));
-        else File.Delete(MarcaRetomar);
-
         Directory.CreateDirectory(AppConfig.LogDir);
         var log = Path.Combine(AppConfig.LogDir, $"atualizacao-{DateTime.Now:yyyyMMdd-HHmmss}.log");
-        Process? instalador;
-        try
+        return Process.Start(new ProcessStartInfo(setup)
         {
-            // "runas" pede a confirmação do Windows (UAC) aqui mesmo: se cancelar, nada muda e o app segue no ar.
-            instalador = Process.Start(new ProcessStartInfo(setup)
-            {
-                UseShellExecute = true,
-                Verb = "runas",
-                Arguments = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS \"/LOG={log}\"",
-            });
-        }
-        catch
-        {
-            try { File.Delete(MarcaRetomar); } catch { }
-            throw;
-        }
-        if (instalador != null) IniciarVigia(instalador.Id);
+            UseShellExecute = true,
+            Arguments = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS \"/LOG={log}\"",
+        }) ?? throw new UpdateException("o Windows não abriu o instalador.");
     }
 
+    // ---- Combinado com o instalador ([Code] do installer/RntStudioStreamRadio.iss) ----
+    private static string ArquivoPedido => Path.Combine(AppConfig.DataDir, "atualizando");
+    private static string ArquivoFechou => Path.Combine(AppConfig.DataDir, "atualizando.ok");
+
     /// <summary>
-    /// Processo pequeno, como o usuário logado (sem privilégio de administrador), que espera o instalador terminar
-    /// e reabre o app. Se a instalação falhar, reabre a versão antiga: a rádio volta ao ar de qualquer jeito.
-    /// Usa o PowerShell do Windows porque o próprio .exe do app vai ser substituído.
+    /// O instalador (já como administrador) grava "atualizando" antes de trocar os arquivos.
+    /// Pedido com mais de 2 minutos é resto de instalação interrompida e é ignorado: nunca fecha o app à toa.
     /// </summary>
-    private static void IniciarVigia(int pidInstalador)
+    public static bool PedidoDeFechamento()
     {
-        var exe = (Environment.ProcessPath ?? "").Replace("'", "''");
-        var script =
-            $"$fim = (Get-Date).AddMinutes(15); " +
-            $"while ((Get-Process -Id {pidInstalador} -ErrorAction SilentlyContinue) -and ((Get-Date) -lt $fim)) {{ Start-Sleep -Seconds 2 }}; " +
-            $"Start-Sleep -Seconds 2; Start-Process -FilePath '{exe}'";
-        var cod = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
-        Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand {cod}")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        });
+        try { return File.Exists(ArquivoPedido) && DateTime.Now - File.GetLastWriteTime(ArquivoPedido) < TimeSpan.FromMinutes(2); }
+        catch { return false; }
+    }
+
+    /// <summary>Avisa o instalador que a transmissão já parou e o app está saindo.</summary>
+    public static void ConfirmarFechamento()
+    {
+        try { File.WriteAllText(ArquivoFechou, DateTime.Now.ToString("O")); }
+        catch (Exception ex) { Logger.Warn("Não foi possível avisar o instalador (ele fecha o app por conta própria): " + ex.Message); }
+    }
+
+    /// <summary>Marca para o app novo voltar a transmitir ao abrir (válida por 30 min).</summary>
+    public static void MarcarRetomar()
+    {
+        try { Directory.CreateDirectory(Pasta); File.WriteAllText(MarcaRetomar, DateTime.Now.ToString("O")); }
+        catch (Exception ex) { Logger.Warn("Não foi possível marcar a volta ao ar após a atualização: " + ex.Message); }
     }
 
     /// <summary>Se o app foi reaberto por uma atualização feita com a rádio no ar, apaga a marca e retorna true.</summary>

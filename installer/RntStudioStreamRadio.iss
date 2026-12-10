@@ -23,7 +23,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 WizardStyle=modern
 UninstallDisplayIcon={app}\RntStudioStreamRadio.exe
-; Fecha o app (e o ffmpeg) antes de atualizar
+; Plano B para fechar o app (e o ffmpeg): o normal é o app fechar sozinho a pedido do PrepareToInstall (ver [Code])
 CloseApplications=yes
 RestartApplications=no
 
@@ -56,3 +56,65 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM RntStudioStreamRadio.exe"; F
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-Process ffmpeg -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -like '{app}\ffmpeg\*' } | Stop-Process -Force"""; Flags: runhidden; RunOnceId: "KillFfmpeg"
 
 ; A configuração em %ProgramData%\RNT Studio Stream Radio é mantida na desinstalação (reinstalar não perde a passphrase).
+
+[Code]
+{ Atualização sem PowerShell e sem o app precisar ser administrador:
+  1. O app abre este instalador sem "runas"; o próprio Inno Setup pede a confirmação do Windows (UAC).
+  2. PrepareToInstall (já como administrador) grava o pedido "atualizando" em ProgramData.
+     O app em execução vê o pedido, para a transmissão com calma, grava "atualizando.ok" e fecha.
+  3. No fim (só em modo silencioso, que é como o app chama), reabre o app com as credenciais do usuário
+     que iniciou o instalador (ExecAsOriginalUser), nunca como administrador.
+  Se o app não responder, o CloseApplications (Restart Manager) fecha o que sobrar. }
+
+const
+  MutexApp = 'Global\RntStudioStreamRadio';
+
+var
+  AppFechouParaAtualizar: Boolean;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Pasta, Pedido, Ok: String;
+  I, Limite: Integer;
+begin
+  Result := '';
+  Pasta := ExpandConstant('{commonappdata}\RNT Studio Stream Radio');
+  Pedido := Pasta + '\atualizando';
+  Ok := Pasta + '\atualizando.ok';
+  DeleteFile(Ok);
+  { com o app aberto espera até 30 s; sem sinal do app (primeira instalação), só 3 s }
+  if CheckForMutexes(MutexApp) then Limite := 60 else Limite := 6;
+  if ForceDirectories(Pasta) and SaveStringToFile(Pedido, GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':'), False) then
+  begin
+    for I := 1 to Limite do
+    begin
+      if FileExists(Ok) then
+      begin
+        AppFechouParaAtualizar := True;
+        Break;
+      end;
+      Sleep(500);
+    end;
+    if AppFechouParaAtualizar then
+      Sleep(1500);   { tempo para o processo do app terminar de sair }
+  end;
+  DeleteFile(Pedido);
+  DeleteFile(Ok);
+  if AppFechouParaAtualizar then
+    Log('O app fechou a pedido do instalador.')
+  else
+    Log('O app não estava aberto ou não respondeu ao pedido para fechar.');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Codigo: Integer;
+begin
+  if (CurStep = ssDone) and AppFechouParaAtualizar and WizardSilent then
+  begin
+    if ExecAsOriginalUser(ExpandConstant('{app}\RntStudioStreamRadio.exe'), '', '', SW_SHOWNORMAL, ewNoWait, Codigo) then
+      Log('App reaberto como o usuário original.')
+    else
+      Log('Não foi possível reabrir o app: ' + SysErrorMessage(Codigo));
+  end;
+end;
