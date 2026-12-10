@@ -21,7 +21,12 @@ public sealed class UpdateException(string msg) : Exception(msg);
 /// </summary>
 public static class Updater
 {
-    public const string Repo = "infraestruturaNT/RNT-Studio-Stream-Radio";
+    /// <summary>
+    /// Onde procurar as Releases, em ordem. O repositório vai da conta infraestruturaNT para a organização
+    /// RNT-Infraestrutura: até a transferência o endereço novo responde 404 e vale o antigo; depois, o novo.
+    /// (O GitHub também redireciona o antigo, mas não dependemos disso.)
+    /// </summary>
+    public static readonly string[] Repos = { "RNT-Infraestrutura/RNT-Studio-Stream-Radio", "infraestruturaNT/RNT-Studio-Stream-Radio" };
 
     /// <summary>Endereço da API (só os testes trocam, apontando para um servidor local).</summary>
     internal static string ApiBase { get; set; } = "https://api.github.com";
@@ -53,14 +58,18 @@ public static class Updater
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(20));
 
-        using var req = new HttpRequestMessage(HttpMethod.Get, $"{ApiBase}/repos/{Repo}/releases/latest");
-        req.Headers.Accept.ParseAdd("application/vnd.github+json");
-        req.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
-
-        HttpResponseMessage resp;
-        try { resp = await Http.SendAsync(req, cts.Token); }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new UpdateException("o GitHub não respondeu (sem internet?)."); }
-        catch (HttpRequestException ex) { throw new UpdateException($"sem acesso ao GitHub ({ex.Message})."); }
+        HttpResponseMessage resp = null!;
+        for (int i = 0; i < Repos.Length; i++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{ApiBase}/repos/{Repos[i]}/releases/latest");
+            req.Headers.Accept.ParseAdd("application/vnd.github+json");
+            req.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+            try { resp = await Http.SendAsync(req, cts.Token); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new UpdateException("o GitHub não respondeu (sem internet?)."); }
+            catch (HttpRequestException ex) { throw new UpdateException($"sem acesso ao GitHub ({ex.Message})."); }
+            if (resp.StatusCode != HttpStatusCode.NotFound || i == Repos.Length - 1) break;
+            resp.Dispose();   // ainda não existe neste endereço: tenta o próximo
+        }
 
         using (resp)
         {
