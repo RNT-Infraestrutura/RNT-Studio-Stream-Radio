@@ -1,0 +1,44 @@
+namespace RntSrtEncoder.Core;
+
+public enum LogLevel { Info, Warn, Error, Ffmpeg }
+
+/// <summary>Log em arquivo diário (%ProgramData%\RNT SRT Encoder\logs) + evento para a janela.</summary>
+public static class Logger
+{
+    private static readonly object Lock = new();
+    private const int DiasRetencao = 30;
+
+    public static event Action<DateTime, LogLevel, string>? Message;
+
+    public static void Info(string msg) => Write(LogLevel.Info, msg);
+    public static void Warn(string msg) => Write(LogLevel.Warn, msg);
+    public static void Error(string msg) => Write(LogLevel.Error, msg);
+    public static void Ffmpeg(string msg) => Write(LogLevel.Ffmpeg, msg);
+
+    public static void Write(LogLevel level, string msg)
+    {
+        var now = DateTime.Now;
+        try
+        {
+            lock (Lock)
+            {
+                Directory.CreateDirectory(AppConfig.LogDir);
+                var file = Path.Combine(AppConfig.LogDir, $"encoder-{now:yyyyMMdd}.log");
+                File.AppendAllText(file, $"{now:yyyy-MM-dd HH:mm:ss} [{level.ToString().ToUpperInvariant()}] {msg}{Environment.NewLine}");
+            }
+        }
+        catch { /* log nunca derruba o app */ }
+        Message?.Invoke(now, level, msg);
+    }
+
+    public static void LimparAntigos()
+    {
+        try
+        {
+            if (!Directory.Exists(AppConfig.LogDir)) return;
+            foreach (var f in Directory.GetFiles(AppConfig.LogDir, "encoder-*.log"))
+                if (File.GetLastWriteTime(f) < DateTime.Now.AddDays(-DiasRetencao)) File.Delete(f);
+        }
+        catch { }
+    }
+}

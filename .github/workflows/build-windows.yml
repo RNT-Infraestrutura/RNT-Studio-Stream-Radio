@@ -1,0 +1,64 @@
+name: Build Windows (RNT SRT Encoder)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    paths: ["src/**", "installer/**", ".github/workflows/build-windows.yml"]
+
+env:
+  # Versão do FFmpeg (build "essentials" do gyan.dev, que inclui libsrt).
+  # Lista de versões: https://www.gyan.dev/ffmpeg/builds/
+  FFMPEG_VERSION: "9.1"
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Versão do app
+        id: ver
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "1.0.0" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Publicar app (exe único, runtime embutido)
+        shell: pwsh
+        run: dotnet publish src/RntSrtEncoder/RntSrtEncoder.csproj -c Release -p:Version=${{ steps.ver.outputs.version }} -o build/app
+
+      - name: Baixar FFmpeg e conferir SHA-256
+        shell: pwsh
+        run: |
+          $base = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$env:FFMPEG_VERSION-essentials_build.zip"
+          Invoke-WebRequest $base -OutFile ffmpeg.zip
+          $esperado = ((Invoke-WebRequest "$base.sha256").Content.ToString().Trim() -split '\s+')[0].ToLower()
+          $obtido = (Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash.ToLower()
+          if ($esperado -ne $obtido) { throw "SHA-256 do FFmpeg não confere: esperado $esperado, obtido $obtido" }
+          Expand-Archive ffmpeg.zip -DestinationPath ffx
+          $dir = Get-ChildItem ffx -Directory | Select-Object -First 1
+          New-Item -ItemType Directory build/ffmpeg | Out-Null
+          Copy-Item "$($dir.FullName)/bin/ffmpeg.exe" build/ffmpeg/
+          Copy-Item "$($dir.FullName)/LICENSE" build/ffmpeg/ -ErrorAction SilentlyContinue
+          & build/ffmpeg/ffmpeg.exe -hide_banner -version | Select-Object -First 1
+          $p = & build/ffmpeg/ffmpeg.exe -hide_banner -protocols 2>&1
+          if (-not ($p -match '^\s*srt$')) { throw "Este FFmpeg não tem suporte a SRT" }
+
+      - name: Gerar instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" installer/RntSrtEncoder.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falhou" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RntSrtEncoder-Setup-${{ steps.ver.outputs.version }}
+          path: build/installer/*.exe
+          retention-days: 30
