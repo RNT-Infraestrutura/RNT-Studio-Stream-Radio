@@ -34,12 +34,30 @@ jobs:
         shell: pwsh
         run: dotnet publish src/RntStudioStreamRadio/RntStudioStreamRadio.csproj -c Release -p:Version=${{ steps.ver.outputs.version }} -o build/app
 
-      - name: Baixar FFmpeg e conferir SHA-256
+      # Guarda o pacote do FFmpeg entre execuções: o gyan.dev só é consultado quando a versão muda
+      # (o site às vezes responde 503 por sobrecarga).
+      - name: Cache do FFmpeg
+        id: ffcache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ffmpeg.zip
+            ffmpeg.zip.sha256
+          key: ffmpeg-${{ env.FFMPEG_VERSION }}-essentials
+
+      - name: Baixar FFmpeg
+        if: steps.ffcache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           $base = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$env:FFMPEG_VERSION-essentials_build.zip"
-          Invoke-WebRequest $base -OutFile ffmpeg.zip
-          $esperado = ((Invoke-WebRequest "$base.sha256").Content.ToString().Trim() -split '\s+')[0].ToLower()
+          # Novas tentativas em erro temporário (ex.: 503), 20 s entre elas.
+          Invoke-WebRequest $base -OutFile ffmpeg.zip -MaximumRetryCount 5 -RetryIntervalSec 20
+          Invoke-WebRequest "$base.sha256" -OutFile ffmpeg.zip.sha256 -MaximumRetryCount 5 -RetryIntervalSec 20
+
+      - name: Conferir SHA-256 e preparar FFmpeg
+        shell: pwsh
+        run: |
+          $esperado = ((Get-Content ffmpeg.zip.sha256 -Raw).Trim() -split '\s+')[0].ToLower()
           $obtido = (Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash.ToLower()
           if ($esperado -ne $obtido) { throw "SHA-256 do FFmpeg não confere: esperado $esperado, obtido $obtido" }
           Expand-Archive ffmpeg.zip -DestinationPath ffx
