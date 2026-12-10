@@ -47,6 +47,7 @@ public sealed class StreamEngine
     private long _srtAnterior;
     private DateTime _tAnterior;
     private bool _conectouNestaExecucao;
+    private volatile bool _falhaEntrada;   // FFmpeg não conseguiu abrir o dispositivo de áudio
     private static readonly int[] Espera = { 1, 2, 5, 10, 15 };
 
     public void Start(AppConfig cfg, bool somenteMonitor)
@@ -103,6 +104,7 @@ public sealed class StreamEngine
         {
             var inicio = DateTime.Now;
             _conectouNestaExecucao = false;
+            _falhaEntrada = false;
             Stats.ProximaTentativa = null;
             if (monitor) SetState(EngineState.Monitorando, "Testando a entrada (sem enviar ao servidor).");
             else if (tentativa == 0) SetState(EngineState.Conectando, $"Conectando a {cfg.Servidor}:{cfg.Porta}...");
@@ -121,6 +123,11 @@ public sealed class StreamEngine
                 Stats.UltimaQueda = DateTime.Now;
                 Stats.HistoricoQuedas = Stats.HistoricoQuedas.Where(d => d >= DateTime.Now.AddHours(-24)).Append(DateTime.Now).ToArray();
                 Logger.Warn($"Queda nº {Stats.Quedas}: FFmpeg encerrou (código {code}).");
+            }
+            else if (_falhaEntrada)
+            {
+                if (!monitor) Stats.FalhasConexao++;
+                Logger.Error($"O FFmpeg não conseguiu abrir a entrada de áudio \"{cfg.DispositivoAudio}\" (código {code}). Veja as linhas do FFmpeg logo acima.");
             }
             else if (!monitor)
             {
@@ -256,6 +263,10 @@ public sealed class StreamEngine
                 TratarProgresso(line[..eq], line[(eq + 1)..], monitor);
                 continue;
             }
+            if (line.Contains("Error opening input", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("options for input file", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("Could not find audio only device", StringComparison.OrdinalIgnoreCase))
+                _falhaEntrada = true;
             Logger.Ffmpeg(line);
         }
     }

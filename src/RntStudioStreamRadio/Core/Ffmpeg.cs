@@ -96,8 +96,9 @@ public static class Ffmpeg
 
         if (inputFormat == "dshow")
         {
+            // Sem -thread_queue_size: desde o FFmpeg 9 ele é só opção de saída e, na entrada, o FFmpeg recusa abrir o dispositivo.
             a.AddRange(new[] { "-f", "dshow", "-audio_buffer_size", c.AudioBufferMs.ToString(CultureInfo.InvariantCulture),
-                               "-rtbufsize", "32M", "-thread_queue_size", "4096", "-i", "audio=" + c.DispositivoAudio });
+                               "-rtbufsize", "32M", "-i", "audio=" + c.DispositivoAudio });
         }
         else
         {

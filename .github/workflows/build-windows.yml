@@ -70,6 +70,16 @@ jobs:
           $p = & build/ffmpeg/ffmpeg.exe -hide_banner -protocols 2>&1
           if (-not ($p -match '^\s*srt$')) { throw "Este FFmpeg não tem suporte a SRT" }
 
+      # Confere se este FFmpeg aceita as opções de entrada dshow que o app usa (Core/Ffmpeg.cs, MontarArgs).
+      # O runner não tem placa de som: o esperado é "Could not find audio only device", não erro de opção.
+      - name: Conferir opções de entrada do app no FFmpeg
+        shell: pwsh
+        run: |
+          $out = & build/ffmpeg/ffmpeg.exe -hide_banner -f dshow -audio_buffer_size 50 -rtbufsize 32M -i "audio=__teste_ci__" 2>&1 | Out-String
+          Write-Host $out
+          if ($out -match 'Error parsing options|cannot be applied|Unrecognized option|Option not found') { throw "O FFmpeg recusou uma opção de entrada usada pelo app" }
+          $global:LASTEXITCODE = 0   # o FFmpeg sai com erro porque o dispositivo não existe; isso é esperado
+
       - name: Gerar instalador (Inno Setup)
         shell: pwsh
         run: |
