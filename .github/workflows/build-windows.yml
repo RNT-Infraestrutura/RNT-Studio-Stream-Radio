@@ -19,6 +19,8 @@ env:
 jobs:
   build:
     runs-on: windows-2022
+    permissions:
+      contents: write   # necessário só para publicar a Release (tag v*); o resto apenas lê o código
     steps:
       - uses: actions/checkout@v7
 
@@ -82,3 +84,22 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
+
+      # Em tag v* (ex.: v1.0.0), cria a Release no GitHub com o instalador anexado (não expira).
+      # Para lançar uma versão: git tag v1.0.1 && git push origin v1.0.1
+      - name: Publicar Release (somente em tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = "build/installer/RntStudioStreamRadio-Setup-${{ steps.ver.outputs.version }}.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content notas.md @(
+            "Instalador do RNT Studio Stream Radio para Windows 10/11 (64 bits), com FFmpeg $env:FFMPEG_VERSION embutido.",
+            "",
+            "SHA-256 do instalador: $hash",
+            ""
+          )
+          gh release create $env:GITHUB_REF_NAME $exe --verify-tag --title "RNT Studio Stream Radio $env:GITHUB_REF_NAME" --notes-file notas.md --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao criar a Release" }

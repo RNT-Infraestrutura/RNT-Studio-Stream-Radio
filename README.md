@@ -30,7 +30,12 @@ Aplicativo que substitui os scripts `.bat`: captura o áudio da mesa, codifica e
 4. Clique em **Testar entrada** e confira a modulação. Depois clique em **Parar teste** e em **Iniciar transmissão**.
 5. Remova o atalho antigo do `.bat` da pasta `shell:startup`, para não haver duas transmissões no mesmo Stream ID.
 
-**Gerar o instalador**: GitHub Actions → workflow *Build Windows* (push na `main`, PR, tag `v*` ou manual em "Run workflow"). O artefato é o `Setup.exe`. Código em `src/RntStudioStreamRadio` (.NET 8 WPF); script do instalador em `installer/RntStudioStreamRadio.iss`.
+**Gerar o instalador**: GitHub Actions → workflow *Build Windows* (push na `main`, PR ou manual em "Run workflow"). O artefato é o `Setup.exe` e fica disponível por 30 dias.
+
+**Lançar uma versão**: crie e envie uma tag `v*`. O workflow usa o número da tag como versão e publica uma **Release** com o `Setup.exe` anexado e o SHA-256 nas notas (não expira):
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+``` Código em `src/RntStudioStreamRadio` (.NET 8 WPF); script do instalador em `installer/RntStudioStreamRadio.iss`.
 
 > **Latência SRT:** no FFmpeg o parâmetro `latency` da URL é em **microssegundos**. Os `.bat` usam `latency=2000`, ou seja, 2 ms e não 2 s. O app converte de ms para µs: 2000 ms vira `latency=2000000`. O SRT negocia a maior latência entre as duas pontas, então o efeito real depende também da configuração do Titan.
 
