@@ -120,8 +120,9 @@ jobs:
             $out = Join-Path $env:RUNNER_TEMP "pft-$modo.txt"
             $t = Start-Process "$env:RUNNER_TEMP\pft\ProcessosFilhos.Teste.exe" -ArgumentList $modo,"`"$ff`"" -RedirectStandardOutput $out -PassThru
             $fim = (Get-Date).AddSeconds(30)
-            while (-not ((Get-Content $out -ErrorAction SilentlyContinue) -match '^\d+$') -and (Get-Date) -lt $fim) { Start-Sleep 1 }
-            $ffpid = [int]((Get-Content $out) -match '^\d+$' | Select-Object -First 1)
+            while (-not (@(Get-Content $out -ErrorAction SilentlyContinue) -match '^\d+$') -and (Get-Date) -lt $fim) { Start-Sleep 1 }
+            # @(...) força lista: com uma linha só, -match devolveria $true (e [int]$true = 1)
+            $ffpid = [int](@(Get-Content $out) -match '^\d+$' | Select-Object -First 1)
             Start-Sleep 5
             Get-Content $out | ForEach-Object { Write-Host "[$modo] $_" }
             Get-ChildItem $logs -Filter "stream-*.log" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 5 }
