@@ -122,8 +122,9 @@ jobs:
             $fim = (Get-Date).AddSeconds(30)
             while (-not ((Get-Content $out -ErrorAction SilentlyContinue) -match '^\d+$') -and (Get-Date) -lt $fim) { Start-Sleep 1 }
             $ffpid = [int]((Get-Content $out) -match '^\d+$' | Select-Object -First 1)
-            Start-Sleep 3
+            Start-Sleep 5
             Get-Content $out | ForEach-Object { Write-Host "[$modo] $_" }
+            Get-ChildItem $logs -Filter "stream-*.log" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 5 }
             if (-not $ffpid -or -not (Get-Process -Id $ffpid -ErrorAction SilentlyContinue)) { Stop-Process -Id $t.Id -Force -ErrorAction SilentlyContinue; throw "[$modo] o FFmpeg de teste não ficou rodando" }
             Stop-Process -Id $t.Id -Force
             Start-Sleep 3
