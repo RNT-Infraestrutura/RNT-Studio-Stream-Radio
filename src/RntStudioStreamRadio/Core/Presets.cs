@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 
-namespace RntSrtEncoder.Core;
+namespace RntStudioStreamRadio.Core;
 
 /// <summary>Presets das rádios (sem passphrase), embutidos no executável a partir de Assets/presets.json.</summary>
 public sealed class RadioPreset

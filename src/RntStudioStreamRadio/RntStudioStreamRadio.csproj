@@ -8,9 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Permite compilar no Linux/CI; o executável só roda no Windows -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <AssemblyName>RntSrtEncoder</AssemblyName>
-    <RootNamespace>RntSrtEncoder</RootNamespace>
-    <Product>RNT SRT Encoder</Product>
+    <AssemblyName>RntStudioStreamRadio</AssemblyName>
+    <RootNamespace>RntStudioStreamRadio</RootNamespace>
+    <Product>RNT Studio Stream Radio</Product>
     <Company>Novo Tempo - Infraestrutura</Company>
     <Version>1.0.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

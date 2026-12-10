@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace RntSrtEncoder.Core;
+namespace RntStudioStreamRadio.Core;
 
 public static class Ffmpeg
 {

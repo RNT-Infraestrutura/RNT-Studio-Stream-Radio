@@ -1,7 +1,7 @@
-using RntSrtEncoder.Core;
-using RntSrtEncoder.UI;
+using RntStudioStreamRadio.Core;
+using RntStudioStreamRadio.UI;
 
-namespace RntSrtEncoder;
+namespace RntStudioStreamRadio;
 
 internal static class Program
 {
@@ -9,11 +9,11 @@ internal static class Program
     private static void Main(string[] args)
     {
         // Uma instância por máquina: duas instâncias usariam o mesmo Stream ID e derrubariam uma à outra.
-        using var mutex = new Mutex(true, @"Global\RntSrtEncoder", out bool primeira);
+        using var mutex = new Mutex(true, @"Global\RntStudioStreamRadio", out bool primeira);
         if (!primeira)
         {
-            MessageBox.Show("O RNT SRT Encoder já está aberto (veja o ícone perto do relógio).",
-                "RNT SRT Encoder", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("O RNT Studio Stream Radio já está aberto (veja o ícone perto do relógio).",
+                "RNT Studio Stream Radio", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 

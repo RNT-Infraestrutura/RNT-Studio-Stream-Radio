@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 
-namespace RntSrtEncoder.Core;
+namespace RntStudioStreamRadio.Core;
 
 public enum EngineState { Parado, Conectando, NoAr, Reconectando, Monitorando }
 

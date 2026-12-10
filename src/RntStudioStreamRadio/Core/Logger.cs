@@ -1,8 +1,8 @@
-namespace RntSrtEncoder.Core;
+namespace RntStudioStreamRadio.Core;
 
 public enum LogLevel { Info, Warn, Error, Ffmpeg }
 
-/// <summary>Log em arquivo diário (%ProgramData%\RNT SRT Encoder\logs) + evento para a janela.</summary>
+/// <summary>Log em arquivo diário (%ProgramData%\RNT Studio Stream Radio\logs) + evento para a janela.</summary>
 public static class Logger
 {
     private static readonly object Lock = new();
@@ -23,7 +23,7 @@ public static class Logger
             lock (Lock)
             {
                 Directory.CreateDirectory(AppConfig.LogDir);
-                var file = Path.Combine(AppConfig.LogDir, $"encoder-{now:yyyyMMdd}.log");
+                var file = Path.Combine(AppConfig.LogDir, $"stream-{now:yyyyMMdd}.log");
                 File.AppendAllText(file, $"{now:yyyy-MM-dd HH:mm:ss} [{level.ToString().ToUpperInvariant()}] {msg}{Environment.NewLine}");
             }
         }
@@ -36,7 +36,7 @@ public static class Logger
         try
         {
             if (!Directory.Exists(AppConfig.LogDir)) return;
-            foreach (var f in Directory.GetFiles(AppConfig.LogDir, "encoder-*.log"))
+            foreach (var f in Directory.GetFiles(AppConfig.LogDir, "stream-*.log"))
                 if (File.GetLastWriteTime(f) < DateTime.Now.AddDays(-DiasRetencao)) File.Delete(f);
         }
         catch { }

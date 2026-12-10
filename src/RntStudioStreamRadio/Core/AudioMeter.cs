@@ -1,4 +1,4 @@
-namespace RntSrtEncoder.Core;
+namespace RntStudioStreamRadio.Core;
 
 /// <summary>Calcula pico e RMS (dBFS) de blocos PCM s16le estéreo.</summary>
 public sealed class AudioMeter

@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 using Microsoft.Win32;
-using RntSrtEncoder.Core;
+using RntStudioStreamRadio.Core;
 
-namespace RntSrtEncoder.UI;
+namespace RntStudioStreamRadio.UI;
 
 public sealed class MainForm : Form
 {
@@ -51,7 +51,7 @@ public sealed class MainForm : Form
     public MainForm(bool autostart)
     {
         _autostart = autostart;
-        Text = $"RNT SRT Encoder {Application.ProductVersion}";
+        Text = $"RNT Studio Stream Radio {Application.ProductVersion}";
         Font = new Font("Segoe UI", 9f);
         MinimumSize = new Size(980, 700);
         Size = new Size(1100, 780);
@@ -173,7 +173,7 @@ public sealed class MainForm : Form
         menu.Items.Add("Sair", null, (_, _) => Sair());
         tray.ContextMenuStrip = menu;
         tray.Icon = SystemIcons.Application;
-        tray.Text = "RNT SRT Encoder";
+        tray.Text = "RNT Studio Stream Radio";
         tray.Visible = true;
         tray.DoubleClick += (_, _) => MostrarJanela();
     }
@@ -381,9 +381,9 @@ public sealed class MainForm : Form
         lblStatus.Text = txt;
         lblStatus.BackColor = cor;
         lblDetalhe.Text = msg;
-        tray.Text = ("RNT SRT Encoder - " + txt).Length > 63 ? txt : "RNT SRT Encoder - " + txt;
+        tray.Text = ("RNT Studio Stream Radio - " + txt).Length > 63 ? txt : "RNT Studio Stream Radio - " + txt;
         if (st == EngineState.Reconectando && !Visible)
-            tray.ShowBalloonTip(3000, "RNT SRT Encoder", msg, ToolTipIcon.Warning);
+            tray.ShowBalloonTip(3000, "RNT Studio Stream Radio", msg, ToolTipIcon.Warning);
         if (st == EngineState.Parado) HabilitarEdicao(true);
     }
 
@@ -435,7 +435,7 @@ public sealed class MainForm : Form
             // Fechar no X apenas esconde: a transmissão continua.
             e.Cancel = true;
             Hide();
-            tray.ShowBalloonTip(2500, "RNT SRT Encoder", "Continua rodando aqui. Para encerrar, clique com o botão direito e escolha Sair.", ToolTipIcon.Info);
+            tray.ShowBalloonTip(2500, "RNT Studio Stream Radio", "Continua rodando aqui. Para encerrar, clique com o botão direito e escolha Sair.", ToolTipIcon.Info);
         }
     }
 
@@ -459,13 +459,13 @@ public sealed class MainForm : Form
         get
         {
             using var k = Registry.CurrentUser.OpenSubKey(RunKey);
-            return k?.GetValue("RntSrtEncoder") != null;
+            return k?.GetValue("RntStudioStreamRadio") != null;
         }
         set
         {
             using var k = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value) k.SetValue("RntSrtEncoder", $"\"{Environment.ProcessPath}\" --autostart");
-            else k.DeleteValue("RntSrtEncoder", false);
+            if (value) k.SetValue("RntStudioStreamRadio", $"\"{Environment.ProcessPath}\" --autostart");
+            else k.DeleteValue("RntStudioStreamRadio", false);
         }
     }
 

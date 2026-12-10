@@ -1,4 +1,4 @@
-name: Build Windows (RNT SRT Encoder)
+name: Build Windows (RNT Studio Stream Radio)
 
 on:
   workflow_dispatch:
@@ -32,7 +32,7 @@ jobs:
 
       - name: Publicar app (exe único, runtime embutido)
         shell: pwsh
-        run: dotnet publish src/RntSrtEncoder/RntSrtEncoder.csproj -c Release -p:Version=${{ steps.ver.outputs.version }} -o build/app
+        run: dotnet publish src/RntStudioStreamRadio/RntStudioStreamRadio.csproj -c Release -p:Version=${{ steps.ver.outputs.version }} -o build/app
 
       - name: Baixar FFmpeg e conferir SHA-256
         shell: pwsh
@@ -54,11 +54,11 @@ jobs:
       - name: Gerar instalador (Inno Setup)
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" installer/RntSrtEncoder.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" installer/RntStudioStreamRadio.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falhou" }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: RntSrtEncoder-Setup-${{ steps.ver.outputs.version }}
+          name: RntStudioStreamRadio-Setup-${{ steps.ver.outputs.version }}
           path: build/installer/*.exe
           retention-days: 30

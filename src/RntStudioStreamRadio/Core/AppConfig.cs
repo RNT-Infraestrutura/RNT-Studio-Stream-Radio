@@ -2,9 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace RntSrtEncoder.Core;
+namespace RntStudioStreamRadio.Core;
 
-/// <summary>Configuração da estação. Fica em %ProgramData%\RNT SRT Encoder\config.json.</summary>
+/// <summary>Configuração da estação. Fica em %ProgramData%\RNT Studio Stream Radio\config.json.</summary>
 public sealed class AppConfig
 {
     public string Codigo { get; set; } = "";
@@ -31,12 +31,12 @@ public sealed class AppConfig
     // ---------------------------------------------------------------
 
     public static string DataDir =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RNT SRT Encoder");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RNT Studio Stream Radio");
 
     public static string ConfigPath => Path.Combine(DataDir, "config.json");
     public static string LogDir => Path.Combine(DataDir, "logs");
 
-    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("RntSrtEncoder/v1");
+    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("RntStudioStreamRadio/v1");
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
 
     public static AppConfig Load()

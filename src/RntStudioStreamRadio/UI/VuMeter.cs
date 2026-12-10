@@ -1,6 +1,6 @@
 using System.Drawing.Drawing2D;
 
-namespace RntSrtEncoder.UI;
+namespace RntStudioStreamRadio.UI;
 
 /// <summary>Medidor de modulação estéreo (L/R) horizontal, escala -60..0 dBFS, com retenção de pico.</summary>
 public sealed class VuMeter : Control
