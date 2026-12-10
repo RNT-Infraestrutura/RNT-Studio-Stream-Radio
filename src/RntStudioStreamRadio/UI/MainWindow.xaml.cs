@@ -176,6 +176,11 @@ public partial class MainWindow : Window
         PbPass.PasswordChanged += (_, _) => { if (TbPass.Visibility != Visibility.Visible) TbPass.Text = PbPass.Password; AtualizarSenhaUi(); MarcarAlterado(); };
         TbPass.TextChanged += (_, _) => { if (TbPass.Visibility == Visibility.Visible) PbPass.Password = TbPass.Text; };
         foreach (var rb in new[] { Br96, Br128, Br192, Br256 }) rb.Checked += (_, _) => MarcarAlterado();
+        SwAutoInstall.Checked += (_, _) => SalvarAutoInstalacao();
+        SwAutoInstall.Unchecked += (_, _) => SalvarAutoInstalacao();
+        TbAutoHora.LostFocus += (_, _) => SalvarAutoInstalacao();
+        TbAutoHora.KeyDown += (_, e) => { if (e.Key == Key.Enter) { SalvarAutoInstalacao(); e.Handled = true; } };
+        TbAutoHora.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(c => char.IsDigit(c) || c == ':');
         TemaEscuro.Checked += (_, _) => MudarTema(Tema.Escuro);
         TemaClaro.Checked += (_, _) => MudarTema(Tema.Claro);
         foreach (var sw in new[] { SwWindows, SwAuto, SwReconnect, SwUpdates })
@@ -554,6 +559,9 @@ public partial class MainWindow : Window
         SwReconnect.IsChecked = _cfg.ReconexaoAutomatica;
         SwUpdates.IsChecked = _cfg.VerificarAtualizacoes;
         (Tema.Atual == Tema.Claro ? TemaClaro : TemaEscuro).IsChecked = true;
+        SwAutoInstall.IsChecked = _cfg.InstalarAutomaticamente;
+        TbAutoHora.Text = _cfg.HorarioAtualizacao;
+        AtualizarAutoUi();
         AtualizarSenhaUi();
         _loadingForm = false;
         _dirty = false;
@@ -580,6 +588,47 @@ public partial class MainWindow : Window
         _cfg.Tema = nome;
         try { _cfg.Save(); Logger.Info($"Tema {nome} aplicado."); }
         catch (Exception ex) { Logger.Warn($"Tema {nome} aplicado, mas não foi possível salvar a escolha: {ex.Message}"); }
+    }
+
+    /// <summary>
+    /// Liga/desliga a instalação automática e grava o horário na hora (só esses campos), como o tema.
+    /// Quem instala é a tarefa agendada "Atualizar" (SYSTEM), que lê estes campos do config.json.
+    /// </summary>
+    private void SalvarAutoInstalacao()
+    {
+        if (_loadingForm) return;
+        bool ligar = SwAutoInstall.IsChecked == true;
+        var texto = TbAutoHora.Text.Trim();
+        if (texto.Length == 4 && !texto.Contains(':')) texto = texto[..2] + ":" + texto[2..];   // "0300" -> "03:00"
+        if (texto.Length == 4 && texto[1] == ':') texto = "0" + texto;                          // "3:00" -> "03:00"
+        if (!AtualizacaoAgendada.HorarioValido(texto, out var hora))
+        {
+            AutoHint.Text = "Horário inválido: use HH:mm, por exemplo 03:00.";
+            AutoHint.SetResourceReference(TextBlock.ForegroundProperty, "B.Red");
+            return;
+        }
+        texto = hora.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+        TbAutoHora.Text = texto;
+        if (_cfg.InstalarAutomaticamente == ligar && _cfg.HorarioAtualizacao == texto) { AtualizarAutoUi(); return; }
+        _cfg.InstalarAutomaticamente = ligar;
+        _cfg.HorarioAtualizacao = texto;
+        try
+        {
+            _cfg.Save();
+            Logger.Info(ligar ? $"Atualização automática ligada: todo dia às {texto}." : "Atualização automática desligada.");
+        }
+        catch (Exception ex) { Logger.Error("Não foi possível salvar a atualização automática: " + ex.Message); }
+        AtualizarAutoUi();
+    }
+
+    private void AtualizarAutoUi()
+    {
+        bool ligado = _cfg.InstalarAutomaticamente;
+        TbAutoHora.IsEnabled = ligado;
+        AutoHint.SetResourceReference(TextBlock.ForegroundProperty, "B.Faint");
+        AutoHint.Text = ligado
+            ? $"Próxima verificação: todo dia às {_cfg.HorarioAtualizacao} (instala só se houver versão nova)."
+            : "Desligado: as atualizações só são instaladas pelo botão \"Atualizar agora\".";
     }
 
     private void MarcarAlterado()

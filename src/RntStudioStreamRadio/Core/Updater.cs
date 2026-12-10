@@ -149,7 +149,7 @@ public static class Updater
     /// Retorna o processo do instalador: se ele terminar com o app ainda aberto, a instalação não aconteceu
     /// (confirmação cancelada ou falha).
     /// </summary>
-    public static Process Instalar(string setup, string sha256)
+    public static Process Instalar(string setup, string sha256, bool agendada = false)
     {
         using var trava = new FileStream(setup, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (Convert.ToHexString(SHA256.HashData(trava)).ToLowerInvariant() != sha256)
@@ -160,7 +160,8 @@ public static class Updater
         return Process.Start(new ProcessStartInfo(setup)
         {
             UseShellExecute = true,
-            Arguments = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS \"/LOG={log}\"",
+            // /AGENDADO=1: o instalador roda como SYSTEM e reabre o app pela tarefa "Reabrir" (sessão do usuário logado)
+            Arguments = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS{(agendada ? " /AGENDADO=1" : "")} \"/LOG={log}\"",
         }) ?? throw new UpdateException("o Windows não abriu o instalador.");
     }
 

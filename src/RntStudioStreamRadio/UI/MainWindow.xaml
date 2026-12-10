@@ -501,6 +501,28 @@
                                     </DockPanel>
                                 </StackPanel>
                             </Border>
+                            <!-- Instalação automática: salva na hora (vale com a rádio no ar, sem "Salvar") -->
+                            <Border Background="{DynamicResource B.Field}" BorderBrush="{DynamicResource B.Line2}" BorderThickness="1" CornerRadius="10" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <DockPanel Margin="14,10,12,10">
+                                        <CheckBox x:Name="SwAutoInstall" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" />
+                                        <StackPanel>
+                                            <TextBlock Text="Instalar automaticamente" />
+                                            <TextBlock Text="Todo dia, no horário abaixo, instala a versão nova se houver. Com a rádio no ar, ela fica fora por cerca de 30 s e volta sozinha."
+                                                       FontSize="11.5" Foreground="{DynamicResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Rectangle Height="1" Fill="{DynamicResource B.Line}" />
+                                    <DockPanel x:Name="AutoHoraRow" Margin="14,8,12,8">
+                                        <TextBox x:Name="TbAutoHora" DockPanel.Dock="Right" Width="76" MaxLength="5" HorizontalContentAlignment="Center"
+                                                 FontFamily="{StaticResource F.Mono}" ToolTip="Formato 24 h, por exemplo 03:00" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Horário (24 h)" />
+                                            <TextBlock x:Name="AutoHint" Text="Fora de horário de pico. Ex.: 03:00" FontSize="11.5" Foreground="{DynamicResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                         <!-- Aparência (fica habilitado mesmo com a rádio no ar; vale na hora, sem "Salvar") -->
                         <StackPanel x:Name="AparenciaSection">

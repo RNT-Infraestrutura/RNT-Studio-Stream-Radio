@@ -56,6 +56,14 @@ O mesmo combinado vale quando alguém roda o `Setup.exe` à mão com o app abert
 
 > **Antivírus:** até a v1.0.3 o app reabria a si mesmo por um script PowerShell oculto (`-EncodedCommand`), o que o Kaspersky classificou como comportamento de malware (`PDM:Trojan.Win32.Generic`). A partir da v1.0.4 não há PowerShell nem `runas` no app. Quem atualiza **a partir da v1.0.2 ou v1.0.3** ainda passa pelo método antigo: nesses PCs, instale a v1.0.4 baixando o `Setup.exe` da página de Releases. O executável ainda não tem assinatura digital, o que por si só aumenta a desconfiança de antivírus.
 
+**Atualização automática (opcional)**: em Configurações → Atualizações, ligue **Instalar automaticamente** e informe o **horário** (24 h, ex.: `03:00`). Os dois campos são salvos na hora, mesmo com a rádio no ar.
+- O instalador cria duas tarefas no Agendador de Tarefas, na pasta `RNT Studio Stream Radio`:
+  - **Atualizar**: roda como SYSTEM a cada 15 min o próprio `RntStudioStreamRadio.exe --atualizacao-agendada`. Fora da janela `[horário, horário + 15 min)` ou com a opção desligada, ele sai na hora, sem acessar a rede. Dentro da janela, se houver versão nova, baixa, confere o SHA-256 e instala sem pedir confirmação. Como SYSTEM já tem permissão de administrador, não aparece o aviso do UAC.
+  - **Reabrir**: sem horário; reabre o app na sessão do usuário logado (grupo Usuários, sem privilégio) depois da instalação.
+- Com a rádio no ar, ela fica fora por cerca de 30 s e volta sozinha. Log: `%ProgramData%\RNT Studio Stream Radio\logs\agendada-AAAAMMDD.log` e `atualizacao-*.log`.
+- Se o PC estiver desligado no horário, a atualização fica para o dia seguinte. Desinstalar remove as duas tarefas.
+- A primeira versão com as tarefas (v1.0.5) precisa ser instalada uma vez pelo `Setup.exe` ou pelo botão **Atualizar agora**.
+
 Código em `src/RntStudioStreamRadio` (.NET 8 WPF); script do instalador em `installer/RntStudioStreamRadio.iss`.
 
 > **Latência SRT:** no FFmpeg o parâmetro `latency` da URL é em **microssegundos**. Os `.bat` usam `latency=2000`, ou seja, 2 ms e não 2 s. O app converte de ms para µs: 2000 ms vira `latency=2000000`. O SRT negocia a maior latência entre as duas pontas, então o efeito real depende também da configuração do Titan.

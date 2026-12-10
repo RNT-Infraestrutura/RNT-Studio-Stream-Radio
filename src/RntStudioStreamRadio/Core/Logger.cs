@@ -10,6 +10,9 @@ public static class Logger
 
     public static event Action<DateTime, LogLevel, string>? Message;
 
+    /// <summary>Início do nome do arquivo diário. O modo agendado usa outro arquivo para não disputar o do app aberto.</summary>
+    public static string Prefixo { get; set; } = "stream";
+
     public static void Info(string msg) => Write(LogLevel.Info, msg);
     public static void Ok(string msg) => Write(LogLevel.Ok, msg);
     public static void Warn(string msg) => Write(LogLevel.Warn, msg);
@@ -24,7 +27,7 @@ public static class Logger
             lock (Lock)
             {
                 Directory.CreateDirectory(AppConfig.LogDir);
-                var file = Path.Combine(AppConfig.LogDir, $"stream-{now:yyyyMMdd}.log");
+                var file = Path.Combine(AppConfig.LogDir, $"{Prefixo}-{now:yyyyMMdd}.log");
                 File.AppendAllText(file, $"{now:yyyy-MM-dd HH:mm:ss} [{level.ToString().ToUpperInvariant()}] {msg}{Environment.NewLine}");
             }
         }
@@ -37,7 +40,7 @@ public static class Logger
         try
         {
             if (!Directory.Exists(AppConfig.LogDir)) return;
-            foreach (var f in Directory.GetFiles(AppConfig.LogDir, "stream-*.log"))
+            foreach (var f in Directory.GetFiles(AppConfig.LogDir, "*-*.log"))
                 if (File.GetLastWriteTime(f) < DateTime.Now.AddDays(-DiasRetencao)) File.Delete(f);
         }
         catch { }

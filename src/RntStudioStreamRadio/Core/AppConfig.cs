@@ -30,6 +30,10 @@ public sealed class AppConfig
     public bool VerificarAtualizacoes { get; set; } = true;   // consulta o GitHub ao abrir e a cada 6 h; nunca instala sozinho
     /// <summary>"escuro" (padrão) ou "claro". Vale para todos os usuários desta máquina.</summary>
     public string Tema { get; set; } = "escuro";
+    /// <summary>Instala sozinho a versão nova no horário abaixo (tarefa agendada "Atualizar", que roda como SYSTEM).</summary>
+    public bool InstalarAutomaticamente { get; set; } = false;
+    /// <summary>Horário local "HH:mm". A tarefa roda a cada 15 min e só instala na janela [horário, horário + 15 min).</summary>
+    public string HorarioAtualizacao { get; set; } = "03:00";
     public int SilencioLimiteDb { get; set; } = -50;
     public int SilencioSegundos { get; set; } = 15;
 

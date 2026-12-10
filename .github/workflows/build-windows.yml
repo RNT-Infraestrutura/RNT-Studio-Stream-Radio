@@ -86,6 +86,51 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" installer/RntStudioStreamRadio.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falhou" }
 
+      # Instala de verdade no runner (que é administrador) e confere o que só dá para testar no Windows:
+      # as tarefas agendadas da atualização automática, o modo --atualizacao-agendada e a desinstalação.
+      - name: Testar instalador (instalação silenciosa e tarefas agendadas)
+        shell: pwsh
+        run: |
+          $setup = "build/installer/RntStudioStreamRadio-Setup-${{ steps.ver.outputs.version }}.exe"
+          $log = Join-Path $env:RUNNER_TEMP "instalacao.log"
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/LOG=`"$log`"" -Wait -PassThru
+          Get-Content $log -Tail 40
+          if ($p.ExitCode -ne 0) { throw "Instalação falhou (código $($p.ExitCode))" }
+
+          $app = Join-Path ${env:ProgramFiles} "RNT Studio Stream Radio"
+          if (-not (Test-Path "$app\RntStudioStreamRadio.exe")) { throw "App não instalado em $app" }
+
+          foreach ($t in "Atualizar","Reabrir") {
+            $task = Get-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -TaskName $t -ErrorAction SilentlyContinue
+            if (-not $task) { throw "Tarefa agendada '$t' não foi criada" }
+            Write-Host "Tarefa $t : usuário=$($task.Principal.UserId) grupo=$($task.Principal.GroupId) ação=$($task.Actions[0].Execute) $($task.Actions[0].Arguments)"
+          }
+          $atualizar = Get-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -TaskName "Atualizar"
+          if ($atualizar.Principal.UserId -notin "SYSTEM","S-1-5-18") { throw "Atualizar deveria rodar como SYSTEM" }
+          if ($atualizar.Triggers[0].Repetition.Interval -ne "PT15M") { throw "Atualizar deveria repetir a cada 15 min" }
+
+          # Opção desligada (padrão): o modo agendado tem de sair na hora com código 0
+          $p = Start-Process "$app\RntStudioStreamRadio.exe" -ArgumentList "--atualizacao-agendada" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "--atualizacao-agendada saiu com código $($p.ExitCode)" }
+
+          # A tarefa em si roda e termina bem (confere caminho do exe e permissões do SYSTEM)
+          Start-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -TaskName "Atualizar"
+          $fim = (Get-Date).AddSeconds(60)
+          do { Start-Sleep 2; $info = Get-ScheduledTaskInfo -TaskPath "\RNT Studio Stream Radio\" -TaskName "Atualizar"
+               $estado = (Get-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -TaskName "Atualizar").State
+          } while (($estado -eq "Running" -or $info.LastTaskResult -eq 267011) -and (Get-Date) -lt $fim)
+          Write-Host "Atualizar: estado=$estado último resultado=$($info.LastTaskResult)"
+          if ($info.LastTaskResult -ne 0) { throw "A tarefa Atualizar terminou com $($info.LastTaskResult)" }
+
+          # Desinstalação remove as tarefas
+          $p = Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Desinstalação falhou (código $($p.ExitCode))" }
+          # o desinstalador do Inno roda uma cópia de si mesmo em %TEMP%: espera as tarefas sumirem
+          $fim = (Get-Date).AddSeconds(60)
+          while ((Get-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -ErrorAction SilentlyContinue) -and (Get-Date) -lt $fim) { Start-Sleep 2 }
+          if (Get-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -ErrorAction SilentlyContinue) { throw "As tarefas ficaram depois da desinstalação" }
+          Write-Host "Instalação, tarefas, modo agendado e desinstalação: OK"
+
       # Publica o Setup.exe direto, sem .zip em volta. Com archive: false o artefato recebe
       # o nome do próprio arquivo (RntStudioStreamRadio-Setup-<versão>.exe) e só aceita 1 arquivo.
       - uses: actions/upload-artifact@v7

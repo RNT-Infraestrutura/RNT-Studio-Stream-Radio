@@ -9,6 +9,13 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // Chamado pela tarefa agendada (SYSTEM, sem janela): não abre interface nem disputa o mutex do app aberto.
+        if (args.Contains(AtualizacaoAgendada.Argumento, StringComparer.OrdinalIgnoreCase))
+        {
+            Environment.ExitCode = AtualizacaoAgendada.Executar();
+            return;
+        }
+
         // Uma instância por máquina: duas instâncias usariam o mesmo Stream ID e derrubariam uma à outra.
         Mutex? mutex = null;
         bool primeira;

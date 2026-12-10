@@ -51,6 +51,9 @@ Name: "{autodesktop}\RNT Studio Stream Radio"; Filename: "{app}\RntStudioStreamR
 Filename: "{app}\RntStudioStreamRadio.exe"; Description: "Abrir o RNT Studio Stream Radio agora"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
+; Tarefas agendadas da atualização automática (criadas no [Code], CriarTarefas)
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""RNT Studio Stream Radio\Atualizar"" /F"; Flags: runhidden; RunOnceId: "DelTaskAtualizar"
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""RNT Studio Stream Radio\Reabrir"" /F"; Flags: runhidden; RunOnceId: "DelTaskReabrir"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM RntStudioStreamRadio.exe"; Flags: runhidden; RunOnceId: "KillApp"
 ; Encerra só o ffmpeg desta instalação (não mexe em outros ffmpeg da máquina)
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-Process ffmpeg -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -like '{app}\ffmpeg\*' } | Stop-Process -Force"""; Flags: runhidden; RunOnceId: "KillFfmpeg"
@@ -106,13 +109,89 @@ begin
     Log('O app não estava aberto ou não respondeu ao pedido para fechar.');
 end;
 
+{ ---------- Tarefas agendadas da atualização automática ----------
+  "Atualizar": SYSTEM, a cada 15 min, roda o próprio app com --atualizacao-agendada. Ele sai na hora se a opção
+               estiver desligada ou fora do horário escolhido no app (config.json); nunca usa script nem PowerShell.
+  "Reabrir":   sem gatilho; roda o app na sessão de quem estiver logado (grupo Usuários, sem privilégio).
+               O instalador agendado (SYSTEM) usa esta tarefa para reabrir o app depois de atualizar. }
+
+function XmlTarefa(Gatilhos, Principal, Comando, Argumentos, Limite: String): String;
+begin
+  Result :=
+    '<?xml version="1.0" encoding="UTF-8"?>' + #13#10 +
+    '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">' + #13#10 +
+    '  <RegistrationInfo><Author>RNT Studio Stream Radio</Author><Description>Atualização automática do RNT Studio Stream Radio (configurada no app).</Description></RegistrationInfo>' + #13#10 +
+    Gatilhos +
+    '  <Principals><Principal id="Author">' + Principal + '</Principal></Principals>' + #13#10 +
+    '  <Settings>' +
+    '<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>' +
+    '<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>' +
+    '<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>' +
+    '<StartWhenAvailable>false</StartWhenAvailable>' +
+    '<AllowStartOnDemand>true</AllowStartOnDemand>' +
+    '<Enabled>true</Enabled>' +
+    '<ExecutionTimeLimit>' + Limite + '</ExecutionTimeLimit>' +
+    '</Settings>' + #13#10 +
+    '  <Actions Context="Author"><Exec><Command>' + Comando + '</Command>' + Argumentos + '</Exec></Actions>' + #13#10 +
+    '</Task>' + #13#10;
+end;
+
+function RegistrarTarefa(Nome, Xml: String): Boolean;
+var
+  Arquivo: String;
+  Linhas: TArrayOfString;
+  Codigo: Integer;
+begin
+  Arquivo := ExpandConstant('{tmp}\tarefa.xml');
+  SetArrayLength(Linhas, 1);
+  Linhas[0] := Xml;
+  Result := SaveStringsToUTF8File(Arquivo, Linhas, False) and
+            Exec(ExpandConstant('{sys}\schtasks.exe'), '/Create /F /TN "' + Nome + '" /XML "' + Arquivo + '"', '', SW_HIDE, ewWaitUntilTerminated, Codigo) and
+            (Codigo = 0);
+  if Result then
+    Log('Tarefa agendada criada: ' + Nome)
+  else
+    Log('Falha ao criar a tarefa agendada ' + Nome + ' (código ' + IntToStr(Codigo) + ').');
+  DeleteFile(Arquivo);
+end;
+
+procedure CriarTarefas;
+var
+  Exe: String;
+begin
+  Exe := ExpandConstant('{app}\RntStudioStreamRadio.exe');
+  RegistrarTarefa('RNT Studio Stream Radio\Atualizar', XmlTarefa(
+    '  <Triggers><CalendarTrigger>' +
+    '<Repetition><Interval>PT15M</Interval><Duration>P1D</Duration><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>' +
+    '<StartBoundary>2026-01-01T00:00:00</StartBoundary><Enabled>true</Enabled>' +
+    '<ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>' +
+    '</CalendarTrigger></Triggers>' + #13#10,
+    '<UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel>',
+    Exe, '<Arguments>--atualizacao-agendada</Arguments>', 'PT1H'));
+  RegistrarTarefa('RNT Studio Stream Radio\Reabrir', XmlTarefa(
+    '',
+    '<GroupId>S-1-5-32-545</GroupId><RunLevel>LeastPrivilege</RunLevel>',
+    Exe, '', 'PT0S'));
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Codigo: Integer;
 begin
+  if CurStep = ssPostInstall then
+    CriarTarefas;
+
   if (CurStep = ssDone) and AppFechouParaAtualizar and WizardSilent then
   begin
-    if ExecAsOriginalUser(ExpandConstant('{app}\RntStudioStreamRadio.exe'), '', '', SW_SHOWNORMAL, ewNoWait, Codigo) then
+    if ExpandConstant('{param:AGENDADO|0}') = '1' then
+    begin
+      { instalador rodando como SYSTEM (tarefa "Atualizar"): reabre o app na sessão do usuário logado }
+      if Exec(ExpandConstant('{sys}\schtasks.exe'), '/Run /TN "RNT Studio Stream Radio\Reabrir"', '', SW_HIDE, ewWaitUntilTerminated, Codigo) and (Codigo = 0) then
+        Log('App reaberto pela tarefa Reabrir.')
+      else
+        Log('Não foi possível rodar a tarefa Reabrir (código ' + IntToStr(Codigo) + ').');
+    end
+    else if ExecAsOriginalUser(ExpandConstant('{app}\RntStudioStreamRadio.exe'), '', '', SW_SHOWNORMAL, ewNoWait, Codigo) then
       Log('App reaberto como o usuário original.')
     else
       Log('Não foi possível reabrir o app: ' + SysErrorMessage(Codigo));
