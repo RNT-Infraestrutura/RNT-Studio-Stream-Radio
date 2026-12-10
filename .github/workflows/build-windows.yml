@@ -74,8 +74,11 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" installer/RntStudioStreamRadio.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falhou" }
 
+      # Publica o Setup.exe direto, sem .zip em volta. Com archive: false o artefato recebe
+      # o nome do próprio arquivo (RntStudioStreamRadio-Setup-<versão>.exe) e só aceita 1 arquivo.
       - uses: actions/upload-artifact@v7
         with:
-          name: RntStudioStreamRadio-Setup-${{ steps.ver.outputs.version }}
-          path: build/installer/*.exe
+          path: build/installer/RntStudioStreamRadio-Setup-${{ steps.ver.outputs.version }}.exe
+          archive: false
+          if-no-files-found: error
           retention-days: 30
