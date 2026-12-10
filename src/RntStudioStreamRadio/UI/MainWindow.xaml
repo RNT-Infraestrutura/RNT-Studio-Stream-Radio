@@ -24,6 +24,15 @@
         <Border Grid.Row="0" BorderBrush="{StaticResource B.Line}" BorderThickness="0,0,0,1">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="BtnUpdate" Style="{StaticResource Btn}" WindowChrome.IsHitTestVisibleInChrome="True" Visibility="Collapsed"
+                            Height="26" Padding="10,0" FontSize="11.5" Margin="0,0,8,0" ui:Ui.CornerRadius="13"
+                            Background="#1A2FD27A" BorderBrush="#402FD27A" Foreground="{StaticResource B.Green}" ToolTip="Ver a atualização disponível">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M12,4 V16 M7,11 L12,16 L17,11 M5,20 H19" Stroke="{StaticResource B.Green}" StrokeThickness="2.2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
+                            <TextBlock x:Name="BtnUpdateText" Text="Atualização" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="BtnGear" Style="{StaticResource IconBtn}" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Configurações" Margin="0,0,4,0">
                         <Path Data="M4,7 H14 M18,7 H20 M4,17 H8 M12,17 H20 M18,7 A2,2 0 1 1 14,7 A2,2 0 1 1 18,7 M12,17 A2,2 0 1 1 8,17 A2,2 0 1 1 12,17"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8"
@@ -374,7 +383,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Servidor" Style="{StaticResource FieldLabel}" />
-                                <TextBox x:Name="TbServer" />
+                                <Grid>
+                                    <TextBox x:Name="TbServer" />
+                                    <TextBlock Text="endereço do Titan Live" Foreground="{StaticResource B.Faint}" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                               Visibility="{Binding Text.IsEmpty, ElementName=TbServer, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Porta" Style="{StaticResource FieldLabel}" />
@@ -457,8 +470,38 @@
                                         <TextBlock Text="Após uma queda, tenta de novo sem limite (1, 2, 5, 10 e 15 s)" FontSize="11.5" Foreground="{StaticResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </DockPanel>
+                                <Rectangle Height="1" Fill="{StaticResource B.Line}" />
+                                <DockPanel Margin="14,10,12,10">
+                                    <CheckBox x:Name="SwUpdates" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" />
+                                    <StackPanel>
+                                        <TextBlock Text="Verificar atualizações" />
+                                        <TextBlock Text="Consulta o GitHub ao abrir e a cada 6 h. Só avisa: nunca instala sozinho" FontSize="11.5" Foreground="{StaticResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
                             </StackPanel>
                         </Border>
+
+                        <!-- Atualizações (fica habilitado mesmo com a rádio no ar) -->
+                        <StackPanel x:Name="UpdSection">
+                            <TextBlock Text="ATUALIZAÇÕES" Style="{StaticResource Label}" Margin="0,18,0,8" />
+                            <Border Background="{StaticResource B.Field}" BorderBrush="{StaticResource B.Line2}" BorderThickness="1" CornerRadius="10" Padding="14,12,12,12">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="BtnCheck" DockPanel.Dock="Right" Content="Verificar agora" Style="{StaticResource BtnGhost}" Height="30" Padding="12,0" FontSize="12" VerticalAlignment="Center" />
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <TextBlock x:Name="UpdTitle" Text="Versão instalada" />
+                                            <TextBlock x:Name="UpdSub" Text="Ainda não verificado" FontSize="11.5" Foreground="{StaticResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel x:Name="UpdRow" Margin="0,12,0,0" Visibility="Collapsed">
+                                        <Button x:Name="BtnInstall" DockPanel.Dock="Left" Style="{StaticResource BtnPrimary}" Height="32" Padding="14,0" FontSize="12.5" Content="Atualizar agora" />
+                                        <Button x:Name="BtnNotes" DockPanel.Dock="Left" Style="{StaticResource IconBtn}" Width="Auto" Height="32" Padding="10,0" Margin="6,0,0,0"
+                                                FontSize="12" FontWeight="Normal" Content="Ver novidades" ToolTip="Abre a página da versão no GitHub" />
+                                        <Rectangle />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                         <TextBlock x:Name="AppInfo" Style="{StaticResource Hint}" Margin="0,16,0,0" />
                     </StackPanel>
                 </ScrollViewer>

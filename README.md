@@ -6,7 +6,7 @@ Aplicativo que substitui os scripts `.bat`: captura o áudio da mesa, codifica e
 
 **Funções**
 - Instalador único (`RntStudioStreamRadio-Setup-x.y.z.exe`) com FFmpeg embutido: não precisa baixar FFmpeg nem mexer no PATH.
-- Modelos (presets) das rádios: servidor, porta e Stream ID já preenchidos. **Sem senhas no repositório.**
+- Modelos (presets) das rádios: porta e Stream ID já preenchidos. **Sem senhas e sem o endereço do servidor no repositório**: os dois são digitados no app e ficam só na configuração da máquina.
 - Lista das entradas de áudio da máquina e botão **Testar entrada (sem enviar)** para conferir a modulação antes de ir ao ar.
 - Medidor de modulação L/R (pico, retenção de pico, RMS), com alertas de **silêncio** e **clipping**.
 - Status: PARADO / CONECTANDO / NO AR / RECONECTANDO / TESTE DE ENTRADA, tempo no ar (ou fora do ar), contagem para a próxima tentativa.
@@ -17,6 +17,7 @@ Aplicativo que substitui os scripts `.bat`: captura o áudio da mesa, codifica e
   - **Transmitir ao abrir**: entra no ar sozinho. Junto com a opção anterior, a rádio volta ao ar após reinício da máquina sem ninguém clicar.
   - **Reconexão automática** (ligada por padrão): após queda, tenta de novo sem limite, com espera progressiva de 1, 2, 5, 10 e 15 s. Há também um vigia de travamento: sem progresso por 15 s, o FFmpeg é reiniciado.
   - Quando ligadas, aparecem como selos ao lado do status na tela principal.
+- **Atualização pelo próprio app**: consulta as Releases do GitHub ao abrir e a cada 6 h (desligável em Automação → *Verificar atualizações*). Quando há versão nova, aparece um selo verde no topo e a seção **Atualizações** nas configurações. Nada é instalado sem o operador clicar em **Atualizar agora**. Veja *Como a atualização funciona* abaixo.
 - Fica na bandeja (perto do relógio). Fechar no X **não** derruba a transmissão. Para encerrar: botão direito no ícone → Sair.
 - Interface em tema escuro (WPF), com configurações em painel lateral. Mockups em `docs/interface/`.
 
@@ -25,7 +26,7 @@ Aplicativo que substitui os scripts `.bat`: captura o áudio da mesa, codifica e
 
 **Uso na rádio**
 1. Execute o instalador como administrador.
-2. Abra o app. Na primeira vez o painel de configurações abre sozinho: escolha a **Rádio**, a **Entrada de áudio** e digite a **Passphrase**.
+2. Abra o app. Na primeira vez o painel de configurações abre sozinho: escolha a **Rádio**, a **Entrada de áudio** e digite o **Servidor** (endereço do Titan Live) e a **Passphrase**.
 3. Em **Automação**, ligue **Abrir com o Windows** e **Transmitir ao abrir** (a **Reconexão automática** já vem ligada) e clique em **Salvar**.
 4. Clique em **Testar entrada** e confira a modulação. Depois clique em **Parar teste** e em **Iniciar transmissão**.
 5. Remova o atalho antigo do `.bat` da pasta `shell:startup`, para não haver duas transmissões no mesmo Stream ID.
@@ -34,8 +35,16 @@ Aplicativo que substitui os scripts `.bat`: captura o áudio da mesa, codifica e
 
 **Lançar uma versão**: crie e envie uma tag `v*`. O workflow usa o número da tag como versão e publica uma **Release** com o `Setup.exe` anexado e o SHA-256 nas notas (não expira):
 ```bash
-git tag v1.0.1 && git push origin v1.0.1
-``` Código em `src/RntStudioStreamRadio` (.NET 8 WPF); script do instalador em `installer/RntStudioStreamRadio.iss`.
+git tag -a v1.0.2 -m "RNT Studio Stream Radio 1.0.2" && git push origin v1.0.2
+```
+
+**Como a atualização funciona**
+1. O app consulta `https://api.github.com/repos/infraestruturaNT/RNT-Studio-Stream-Radio/releases/latest` (sem token, por isso o repositório precisa ser **público**) e compara a versão da tag com a instalada.
+2. Em **Atualizar agora**, baixa o `Setup.exe` para `%LocalAppData%\RNT Studio Stream Radio\updates` e confere o SHA-256 informado pelo GitHub. Arquivo que não confere é descartado.
+3. Pede a confirmação de administrador do Windows (UAC). Se cancelar, nada muda e a rádio continua no ar.
+4. Fecha o app (a rádio sai do ar por cerca de 30 s), instala em modo silencioso e reabre o app como o usuário logado. Se estava no ar, volta a transmitir sozinho. Se a instalação falhar, a versão antiga é reaberta. Log da instalação: `%ProgramData%\RNT Studio Stream Radio\logs\atualizacao-*.log`.
+
+Código em `src/RntStudioStreamRadio` (.NET 8 WPF); script do instalador em `installer/RntStudioStreamRadio.iss`.
 
 > **Latência SRT:** no FFmpeg o parâmetro `latency` da URL é em **microssegundos**. Os `.bat` usam `latency=2000`, ou seja, 2 ms e não 2 s. O app converte de ms para µs: 2000 ms vira `latency=2000000`. O SRT negocia a maior latência entre as duas pontas, então o efeito real depende também da configuração do Titan.
 

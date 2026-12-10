@@ -38,6 +38,7 @@
     <FontFamily x:Key="F.Mono">Cascadia Mono, Consolas</FontFamily>
 
     <CubicEase x:Key="Ease" EasingMode="EaseOut" />
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
     <!-- ============ Texto ============ -->
     <Style x:Key="Label" TargetType="TextBlock">

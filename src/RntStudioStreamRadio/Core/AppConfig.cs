@@ -10,7 +10,7 @@ public sealed class AppConfig
     public string Codigo { get; set; } = "";
     public string Nome { get; set; } = "";
     public string DispositivoAudio { get; set; } = "";
-    public string Servidor { get; set; } = "srt.exemplo.com";
+    public string Servidor { get; set; } = "";   // digitado no app; não vem nos presets
     public int Porta { get; set; } = 50000;
     public string StreamId { get; set; } = "";
 
@@ -27,6 +27,7 @@ public sealed class AppConfig
     public bool TransmitirAoAbrir { get; set; } = false;
     /// <summary>Reconecta sozinho após queda, sem limite de tentativas (espera 1, 2, 5, 10, 15 s).</summary>
     public bool ReconexaoAutomatica { get; set; } = true;
+    public bool VerificarAtualizacoes { get; set; } = true;   // consulta o GitHub ao abrir e a cada 6 h; nunca instala sozinho
     public int SilencioLimiteDb { get; set; } = -50;
     public int SilencioSegundos { get; set; } = 15;
 

@@ -52,6 +52,11 @@ public partial class MainWindow : Window
 
     private const int MaxLog = 500;
 
+    private UpdateInfo? _update;
+    private bool _updOcupado;
+    private Version? _updAvisada;
+    private readonly DispatcherTimer _updTimer = new() { Interval = TimeSpan.FromHours(6) };
+
     public MainWindow()
     {
         InitializeComponent();
@@ -71,7 +76,8 @@ public partial class MainWindow : Window
         AtualizarCabecalho();
         AplicarEstado(EngineState.Parado, "");
         AtualizarNumeros();
-        AppInfo.Text = $"Versão {Application.ResourceAssembly.GetName().Version?.ToString(3)} · configuração em {AppConfig.ConfigPath}";
+        AppInfo.Text = $"Versão {Updater.Atual.ToString(3)} · configuração em {AppConfig.ConfigPath}";
+        AtualizarUiUpdate();
     }
 
     /// <summary>Chamado pelo Program depois de criar a janela (também quando inicia oculto na bandeja).</summary>
@@ -88,10 +94,23 @@ public partial class MainWindow : Window
             AbrirPainel();
             MostrarNota("Escolha a rádio, a entrada de áudio e a passphrase.", CAmber);
         }
+        else if (Updater.ConsumirMarcaRetomar())
+        {
+            Logger.Ok($"Atualizado para a versão {Updater.Atual.ToString(3)}. Voltando ao ar.");
+            await Iniciar(false);
+        }
         else if (_cfg.TransmitirAoAbrir)
         {
             Logger.Info("Transmitir ao abrir está ligado: iniciando.");
             await Iniciar(false);
+        }
+
+        _updTimer.Tick += async (_, _) => { if (_cfg.VerificarAtualizacoes) await VerificarAtualizacao(false); };
+        _updTimer.Start();
+        if (_cfg.VerificarAtualizacoes)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(20));   // deixa a transmissão subir antes
+            await VerificarAtualizacao(false);
         }
     }
 
@@ -139,6 +158,10 @@ public partial class MainWindow : Window
         BtnSave.Click += (_, _) => Salvar();
         BtnRefresh.Click += async (_, _) => await AtualizarDispositivos();
         BtnEye.Click += (_, _) => AlternarSenhaVisivel();
+        BtnCheck.Click += async (_, _) => await VerificarAtualizacao(true);
+        BtnInstall.Click += async (_, _) => await InstalarAtualizacao();
+        BtnNotes.Click += (_, _) => AbrirNoNavegador(_update?.Pagina);
+        BtnUpdate.Click += (_, _) => { AbrirPainel(); UpdSection.BringIntoView(); };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && _drawerOpen) { CancelarPainel(); e.Handled = true; } };
 
         CbPreset.SelectionChanged += (_, _) => { if (!_loadingForm) AplicarPreset(); MarcarAlterado(); };
@@ -149,7 +172,7 @@ public partial class MainWindow : Window
         PbPass.PasswordChanged += (_, _) => { if (TbPass.Visibility != Visibility.Visible) TbPass.Text = PbPass.Password; AtualizarSenhaUi(); MarcarAlterado(); };
         TbPass.TextChanged += (_, _) => { if (TbPass.Visibility == Visibility.Visible) PbPass.Password = TbPass.Text; };
         foreach (var rb in new[] { Br96, Br128, Br192, Br256 }) rb.Checked += (_, _) => MarcarAlterado();
-        foreach (var sw in new[] { SwWindows, SwAuto, SwReconnect })
+        foreach (var sw in new[] { SwWindows, SwAuto, SwReconnect, SwUpdates })
         {
             sw.Checked += (_, _) => MarcarAlterado();
             sw.Unchecked += (_, _) => MarcarAlterado();
@@ -188,7 +211,7 @@ public partial class MainWindow : Window
         BtnTest.IsEnabled = !rodando;
         LockBanner.Visibility = rodando ? Visibility.Visible : Visibility.Collapsed;
         Form.IsEnabled = true;
-        foreach (UIElement el in Form.Children) if (el != LockBanner && el != AppInfo) el.IsEnabled = !rodando;
+        foreach (UIElement el in Form.Children) if (el != LockBanner && el != AppInfo && el != UpdSection) el.IsEnabled = !rodando;
         BtnSave.IsEnabled = !rodando;
 
         if (st == EngineState.Parado)
@@ -502,6 +525,7 @@ public partial class MainWindow : Window
         SwWindows.IsChecked = IniciarComWindows;
         SwAuto.IsChecked = _cfg.TransmitirAoAbrir;
         SwReconnect.IsChecked = _cfg.ReconexaoAutomatica;
+        SwUpdates.IsChecked = _cfg.VerificarAtualizacoes;
         AtualizarSenhaUi();
         _loadingForm = false;
         _dirty = false;
@@ -511,7 +535,6 @@ public partial class MainWindow : Window
     private void AplicarPreset()
     {
         if (CbPreset.SelectedItem is not RadioPreset p || p == _custom) return;
-        TbServer.Text = p.Servidor;
         TbPort.Text = p.Porta.ToString(CultureInfo.InvariantCulture);
         TbStreamId.Text = p.StreamId;
         TbLatency.Text = p.LatenciaMs.ToString(CultureInfo.InvariantCulture);
@@ -574,6 +597,7 @@ public partial class MainWindow : Window
         novo.Bitrate = new[] { Br96, Br128, Br192, Br256 }.FirstOrDefault(r => r.IsChecked == true)?.Tag as string ?? _cfg.Bitrate;
         novo.TransmitirAoAbrir = SwAuto.IsChecked == true;
         novo.ReconexaoAutomatica = SwReconnect.IsChecked == true;
+        novo.VerificarAtualizacoes = SwUpdates.IsChecked == true;
         if (PbPass.Password.Length > 0) novo.SetPassphrase(PbPass.Password);
 
         var erros = novo.Validar();
@@ -720,13 +744,119 @@ public partial class MainWindow : Window
                 "RNT Studio Stream Radio", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (r != MessageBoxResult.Yes) return;
         }
+        await Encerrar("Aplicativo encerrado pelo operador.");
+    }
+
+    private async Task Encerrar(string motivo)
+    {
         _saindo = true;
+        _updTimer.Stop();
         await _engine.StopAsync();
-        Logger.Info("Aplicativo encerrado pelo operador.");
+        Logger.Info(motivo);
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _ping.Dispose();
         Close();
         Application.Current.Shutdown();
+    }
+
+    // =====================================================================
+    // Atualização (GitHub Releases)
+    // =====================================================================
+
+    private async Task VerificarAtualizacao(bool manual)
+    {
+        if (_updOcupado) return;
+        _updOcupado = true;
+        BtnCheck.IsEnabled = false;
+        UpdSub.Text = "Verificando…";
+        try
+        {
+            _update = await Updater.VerificarAsync();
+            if (_update is null)
+            {
+                UpdSub.Text = $"Está em dia · verificado às {DateTime.Now:HH:mm}";
+                if (manual) Logger.Info($"Nenhuma atualização: a versão {Updater.Atual.ToString(3)} é a mais recente.");
+            }
+            else
+            {
+                UpdSub.Text = $"Instalador de {_update.Tamanho / 1048576.0:0} MB · verificado às {DateTime.Now:HH:mm}";
+                if (_updAvisada != _update.Versao)
+                {
+                    _updAvisada = _update.Versao;
+                    Logger.Ok($"Nova versão {_update.Versao.ToString(3)} disponível (instalada: {Updater.Atual.ToString(3)}).");
+                    if (!IsVisible) _tray?.ShowBalloonTip(5000, "Atualização disponível",
+                        $"Versão {_update.Versao.ToString(3)}. Abra o app para atualizar.", System.Windows.Forms.ToolTipIcon.Info);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdSub.Text = "Não foi possível verificar: " + ex.Message;
+            if (manual) Logger.Warn("Verificação de atualização: " + ex.Message);
+        }
+        finally
+        {
+            _updOcupado = false;
+            BtnCheck.IsEnabled = true;
+            AtualizarUiUpdate();
+        }
+    }
+
+    private void AtualizarUiUpdate()
+    {
+        bool tem = _update is not null;
+        UpdTitle.Text = tem ? $"Versão {_update!.Versao.ToString(3)} disponível" : $"Versão {Updater.Atual.ToString(3)} instalada";
+        UpdTitle.Foreground = tem ? (Brush)FindResource("B.Green") : (Brush)FindResource("B.Text");
+        UpdRow.Visibility = tem ? Visibility.Visible : Visibility.Collapsed;
+        BtnUpdate.Visibility = tem ? Visibility.Visible : Visibility.Collapsed;
+        if (tem) BtnUpdateText.Text = $"Atualização {_update!.Versao.ToString(3)}";
+    }
+
+    private async Task InstalarAtualizacao()
+    {
+        if (_update is not { } u || _updOcupado) return;
+        bool noAr = _engine.Rodando && _state != EngineState.Monitorando;
+        var texto = noAr
+            ? $"A rádio vai ficar fora do ar por cerca de 30 segundos enquanto a versão {u.Versao.ToString(3)} é instalada.\n\n" +
+              "Depois o app abre sozinho e volta a transmitir.\n\nAtualizar agora?"
+            : $"Instalar a versão {u.Versao.ToString(3)} agora? O app fecha e abre de novo sozinho.";
+        if (MessageBox.Show(this, texto, "Atualizar o RNT Studio Stream Radio", MessageBoxButton.YesNo,
+                noAr ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+
+        _updOcupado = true;
+        BtnInstall.IsEnabled = BtnCheck.IsEnabled = false;
+        try
+        {
+            Logger.Info($"Baixando a versão {u.Versao.ToString(3)}…");
+            var prog = new Progress<double>(p => UpdSub.Text = $"Baixando… {p.ToString("P0", Br)}");
+            var setup = await Updater.BaixarAsync(u, prog);
+            Logger.Ok("Download conferido (SHA-256 confere). Confirme a instalação na janela do Windows.");
+            UpdSub.Text = "Confirme a instalação na janela do Windows…";
+            try { Updater.Instalar(setup, u.Sha256, noAr); }
+            catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                Logger.Warn("Atualização cancelada na confirmação do Windows. Nada foi alterado.");
+                UpdSub.Text = "Cancelada na confirmação do Windows.";
+                return;
+            }
+            await Encerrar($"Fechando para instalar a versão {u.Versao.ToString(3)}" + (noAr ? " (volta ao ar sozinho)." : "."));
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Falha na atualização: " + ex.Message);
+            UpdSub.Text = "Falha: " + ex.Message;
+        }
+        finally
+        {
+            _updOcupado = false;
+            BtnInstall.IsEnabled = BtnCheck.IsEnabled = true;
+        }
+    }
+
+    private static void AbrirNoNavegador(string? url)
+    {
+        if (string.IsNullOrEmpty(url) || !url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) return;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
     }
 
     /// <summary>Logoff/desligamento do Windows: encerra sem pedir confirmação nem bloquear.</summary>

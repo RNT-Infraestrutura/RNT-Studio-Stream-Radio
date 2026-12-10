@@ -3,13 +3,13 @@ using System.Text.Json;
 
 namespace RntStudioStreamRadio.Core;
 
-/// <summary>Presets das rádios (sem passphrase), embutidos no executável a partir de Assets/presets.json.</summary>
+/// <summary>Presets das rádios, embutidos no executável a partir de Assets/presets.json.
+/// Sem passphrase e sem servidor: os dois são digitados no app e ficam só no config.json da máquina.</summary>
 public sealed class RadioPreset
 {
     public string Codigo { get; set; } = "";
     public string Nome { get; set; } = "";
     public string DispositivoAudio { get; set; } = "";
-    public string Servidor { get; set; } = "";
     public int Porta { get; set; }
     public string StreamId { get; set; } = "";
     public string Bitrate { get; set; } = "128k";
@@ -25,7 +25,6 @@ public sealed class RadioPreset
     {
         c.Codigo = Codigo;
         c.Nome = Nome;
-        c.Servidor = Servidor;
         c.Porta = Porta;
         c.StreamId = StreamId;
         c.Bitrate = Bitrate;
