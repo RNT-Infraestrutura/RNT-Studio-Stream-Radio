@@ -113,7 +113,7 @@ jobs:
 
           # Job Object: FFmpeg vinculado morre quando o processo dono é morto à força; sem vínculo (controle) continua
           $ff = "$app\ffmpeg\ffmpeg.exe"
-          $ffArgs = "-hide_banner","-loglevel","error","-re","-f","lavfi","-i","anullsrc","-f","null","-"
+          $ffArgs = "-hide_banner","-nostdin","-loglevel","error","-re","-f","lavfi","-i","anullsrc","-f","null","-"
           dotnet build tests/ProcessosFilhos.Teste -c Release -o "$env:RUNNER_TEMP\pft" --nologo -v q
           if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o teste do Job Object" }
           foreach ($modo in "job","sem-job") {
@@ -122,7 +122,9 @@ jobs:
             $fim = (Get-Date).AddSeconds(30)
             while (-not ((Get-Content $out -ErrorAction SilentlyContinue) -match '^\d+$') -and (Get-Date) -lt $fim) { Start-Sleep 1 }
             $ffpid = [int]((Get-Content $out) -match '^\d+$' | Select-Object -First 1)
-            if (-not (Get-Process -Id $ffpid -ErrorAction SilentlyContinue)) { throw "[$modo] o FFmpeg de teste não ficou rodando" }
+            Start-Sleep 3
+            Get-Content $out | ForEach-Object { Write-Host "[$modo] $_" }
+            if (-not $ffpid -or -not (Get-Process -Id $ffpid -ErrorAction SilentlyContinue)) { Stop-Process -Id $t.Id -Force -ErrorAction SilentlyContinue; throw "[$modo] o FFmpeg de teste não ficou rodando" }
             Stop-Process -Id $t.Id -Force
             Start-Sleep 3
             $vivo = Get-Process -Id $ffpid -ErrorAction SilentlyContinue
@@ -195,7 +197,7 @@ jobs:
           }
 
           # Desinstalação com um FFmpeg do app rodando: ele tem de ser encerrado e a pasta, removida
-          $ffRodando = Start-Process "$app\ffmpeg\ffmpeg.exe" -ArgumentList "-hide_banner","-loglevel","error","-re","-f","lavfi","-i","anullsrc","-f","null","-" -PassThru
+          $ffRodando = Start-Process "$app\ffmpeg\ffmpeg.exe" -ArgumentList "-hide_banner","-nostdin","-loglevel","error","-re","-f","lavfi","-i","anullsrc","-f","null","-" -PassThru
           Start-Sleep 2
 
           # Desinstalação remove as tarefas
