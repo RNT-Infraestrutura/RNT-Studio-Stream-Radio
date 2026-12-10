@@ -144,6 +144,10 @@ jobs:
             do { Start-Sleep 5; $info = Get-ScheduledTaskInfo -TaskPath "\RNT Studio Stream Radio\" -TaskName "Atualizar"
                  $estado = (Get-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -TaskName "Atualizar").State
             } while (($estado -eq "Running" -or $info.LastTaskResult -eq 267011) -and (Get-Date) -lt $fim)
+            # A tarefa só inicia o instalador e sai; espera a troca de versão (até 5 min)
+            $fim = (Get-Date).AddMinutes(5)
+            while (((Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.FileVersion -eq $antes) -and (Get-Date) -lt $fim) { Start-Sleep 5 }
+            Start-Sleep 5   # deixa o instalador terminar de gravar o log
             Get-ChildItem $logs -Filter "agendada-*.log" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName }
             Get-ChildItem $logs -Filter "atualizacao-*.log" -ErrorAction SilentlyContinue | Select-Object -Last 1 | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 25 }
             $depois = (Get-Item $exe).VersionInfo.FileVersion

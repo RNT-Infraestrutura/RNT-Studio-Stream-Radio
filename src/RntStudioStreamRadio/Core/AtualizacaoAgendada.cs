@@ -46,16 +46,12 @@ public static class AtualizacaoAgendada
             Logger.Info($"Baixando a versão {u.Versao.ToString(3)}…");
             var setup = Updater.BaixarAsync(u, null).GetAwaiter().GetResult();
             Logger.Ok($"Download conferido (SHA-256). Instalando a versão {u.Versao.ToString(3)}.");
-            using var instalador = Updater.Instalar(setup, u.Sha256, agendada: true);
-            if (!instalador.WaitForExit(TimeSpan.FromMinutes(30)))
-            {
-                Logger.Warn("O instalador ainda não terminou após 30 min; deixando-o seguir.");
-                return 0;
-            }
-            var codigo = instalador.ExitCode;
-            if (codigo == 0) Logger.Ok($"Versão {u.Versao.ToString(3)} instalada.");
-            else Logger.Error($"O instalador terminou com código {codigo}. Veja logs\\atualizacao-*.log.");
-            return codigo;
+            // Só inicia o instalador e sai: este processo roda o exe de {app}, que o instalador precisa substituir.
+            // Se ficasse esperando, o Restart Manager acharia o arquivo em uso, não conseguiria fechar um processo
+            // sem janela e o instalador silencioso abortaria (código 5). O resultado fica em logs\atualizacao-*.log.
+            using (Updater.Instalar(setup, u.Sha256, agendada: true)) { }
+            Logger.Ok($"Instalador da versão {u.Versao.ToString(3)} iniciado. Resultado em logs\\atualizacao-*.log.");
+            return 0;
         }
         catch (Exception ex)
         {
