@@ -50,6 +50,10 @@ Name: "{autodesktop}\RNT Studio Stream Radio"; Filename: "{app}\RntStudioStreamR
 [Run]
 Filename: "{app}\RntStudioStreamRadio.exe"; Description: "Abrir o RNT Studio Stream Radio agora"; Flags: nowait postinstall skipifsilent
 
+[UninstallDelete]
+; instaladores baixados pela atualização automática (modo agendado, SYSTEM)
+Type: filesandordirs; Name: "{app}\updates"
+
 [UninstallRun]
 ; Tarefas agendadas da atualização automática (criadas no [Code], CriarTarefas)
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""RNT Studio Stream Radio\Atualizar"" /F"; Flags: runhidden; RunOnceId: "DelTaskAtualizar"

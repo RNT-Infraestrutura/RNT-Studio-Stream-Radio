@@ -124,6 +124,35 @@ jobs:
           Write-Host "Atualizar: estado=$estado último resultado=$($info.LastTaskResult)"
           if ($info.LastTaskResult -ne 0) { throw "A tarefa Atualizar terminou com $($info.LastTaskResult)" }
 
+          # Diagnóstico (não reprova): Setup 32 bits rodando de dentro do System32, como acontecia no modo agendado da v1.0.5/1.0.6
+          $sys = "$env:windir\System32\config\systemprofile\AppData\Local\rnt-diagnostico"
+          New-Item -ItemType Directory -Force $sys | Out-Null
+          Copy-Item $setup "$sys\setup.exe"
+          $p = Start-Process "$sys\setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          Write-Host "Diagnóstico: Setup executado a partir do System32 terminou com código $($p.ExitCode) (1 = falhou ao inicializar)"
+          Remove-Item -Recurse -Force $sys
+
+          # Atualização automática de verdade (só fora de tag: a build da main é 1.0.0, então a última Release é mais nova).
+          # Liga a opção com o horário de agora, roda a tarefa Atualizar (SYSTEM) e confere a versão instalada.
+          if (-not "${{ github.ref }}".StartsWith("refs/tags/")) {
+            $exe = "$app\RntStudioStreamRadio.exe"
+            $antes = (Get-Item $exe).VersionInfo.FileVersion
+            $cfg = Join-Path ${env:ProgramData} "RNT Studio Stream Radio\config.json"
+            @{ InstalarAutomaticamente = $true; HorarioAtualizacao = (Get-Date).ToString("HH:mm") } | ConvertTo-Json | Set-Content $cfg
+            Start-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -TaskName "Atualizar"
+            $fim = (Get-Date).AddMinutes(8)
+            do { Start-Sleep 5; $info = Get-ScheduledTaskInfo -TaskPath "\RNT Studio Stream Radio\" -TaskName "Atualizar"
+                 $estado = (Get-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -TaskName "Atualizar").State
+            } while (($estado -eq "Running" -or $info.LastTaskResult -eq 267011) -and (Get-Date) -lt $fim)
+            Get-ChildItem $logs -Filter "agendada-*.log" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName }
+            Get-ChildItem $logs -Filter "atualizacao-*.log" -ErrorAction SilentlyContinue | Select-Object -Last 1 | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 25 }
+            $depois = (Get-Item $exe).VersionInfo.FileVersion
+            Write-Host "Atualização automática: estado=$estado resultado=$($info.LastTaskResult) versão $antes -> $depois"
+            if ($info.LastTaskResult -ne 0) { throw "A atualização automática (tarefa Atualizar como SYSTEM) terminou com $($info.LastTaskResult)" }
+            if ($depois -eq $antes) { throw "A versão instalada não mudou depois da atualização automática" }
+            Remove-Item $cfg -Force
+          }
+
           # Desinstalação remove as tarefas
           $p = Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Desinstalação falhou (código $($p.ExitCode))" }

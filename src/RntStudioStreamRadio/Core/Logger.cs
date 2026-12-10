@@ -28,7 +28,8 @@ public static class Logger
             {
                 Directory.CreateDirectory(AppConfig.LogDir);
                 var file = Path.Combine(AppConfig.LogDir, $"{Prefixo}-{now:yyyyMMdd}.log");
-                File.AppendAllText(file, $"{now:yyyy-MM-dd HH:mm:ss} [{level.ToString().ToUpperInvariant()}] {msg}{Environment.NewLine}");
+                // UTF-8 com BOM (gravado só quando o arquivo é novo): o PowerShell 5.1 e o Bloco de Notas leem os acentos certo
+                File.AppendAllText(file, $"{now:yyyy-MM-dd HH:mm:ss} [{level.ToString().ToUpperInvariant()}] {msg}{Environment.NewLine}", System.Text.Encoding.UTF8);
             }
         }
         catch { /* log nunca derruba o app */ }

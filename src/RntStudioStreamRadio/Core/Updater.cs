@@ -30,7 +30,8 @@ public static class Updater
     public static Version Atual { get; } = Normalizar(Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0));
 
     /// <summary>Pasta do próprio usuário: outro usuário da máquina não consegue trocar o instalador baixado.</summary>
-    public static string Pasta => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RNT Studio Stream Radio", "updates");
+    /// <remarks>O modo agendado (SYSTEM) troca para a pasta do app em Program Files: veja <see cref="AtualizacaoAgendada"/>.</remarks>
+    public static string Pasta { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RNT Studio Stream Radio", "updates");
 
     /// <summary>Marca deixada antes de atualizar com a rádio no ar: o app novo volta a transmitir ao abrir.</summary>
     public static string MarcaRetomar => Path.Combine(Pasta, "retomar-transmissao");

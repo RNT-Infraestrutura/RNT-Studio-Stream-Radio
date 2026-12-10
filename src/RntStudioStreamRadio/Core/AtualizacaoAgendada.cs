@@ -28,6 +28,11 @@ public static class AtualizacaoAgendada
     public static int Executar()
     {
         Logger.Prefixo = "agendada";
+        // Como SYSTEM, o LocalAppData fica em C:\Windows\System32\config\systemprofile. O Setup do Inno é 32 bits e o
+        // Windows redireciona o System32 de programas 32 bits para SysWOW64: o Setup não acha o próprio arquivo e sai
+        // com código 1 ("falhou ao inicializar"). A pasta do app em Program Files resolve e só administrador altera,
+        // o que importa para um processo SYSTEM que vai executar o arquivo baixado.
+        Updater.Pasta = Path.Combine(AppContext.BaseDirectory, "updates");
         try
         {
             var cfg = AppConfig.Load();
