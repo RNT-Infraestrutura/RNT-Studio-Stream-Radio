@@ -89,7 +89,7 @@ public partial class MainWindow : Window
     {
         CriarBandeja();
         var versao = await Task.Run(Ffmpeg.Versao);
-        Logger.Info($"Aplicativo iniciado · {versao}");
+        Logger.Info($"Aplicativo iniciado · versão {Updater.Atual.ToString(3)} · {versao}");
         await Task.Run(StreamEngine.MatarOrfaos);
         await AtualizarDispositivos();
 
