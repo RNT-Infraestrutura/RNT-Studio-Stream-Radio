@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Teste do CI (Windows): o FFmpeg vinculado ao Job Object morre quando este processo é morto à força. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/RntStudioStreamRadio/Core/ProcessosFilhos.cs" />
+    <Compile Include="../../src/RntStudioStreamRadio/Core/Logger.cs" />
+    <Compile Include="../../src/RntStudioStreamRadio/Core/AppConfig.cs" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+</Project>

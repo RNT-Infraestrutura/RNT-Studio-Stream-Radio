@@ -22,6 +22,13 @@ internal static class Program
             return;
         }
 
+        // Chamado pela desinstalação: encerra só o FFmpeg desta pasta (substitui o PowerShell).
+        if (args.Contains(ProcessosFilhos.ArgumentoEncerrarFfmpeg, StringComparer.OrdinalIgnoreCase))
+        {
+            Environment.ExitCode = ProcessosFilhos.EncerrarFfmpegDoApp();
+            return;
+        }
+
         // Uma instância por máquina: duas instâncias usariam o mesmo Stream ID e derrubariam uma à outra.
         Mutex? mutex = null;
         bool primeira;

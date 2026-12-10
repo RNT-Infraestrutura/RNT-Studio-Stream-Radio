@@ -59,8 +59,9 @@ Type: filesandordirs; Name: "{app}\updates"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""RNT Studio Stream Radio\Atualizar"" /F"; Flags: runhidden; RunOnceId: "DelTaskAtualizar"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""RNT Studio Stream Radio\Reabrir"" /F"; Flags: runhidden; RunOnceId: "DelTaskReabrir"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM RntStudioStreamRadio.exe"; Flags: runhidden; RunOnceId: "KillApp"
-; Encerra só o ffmpeg desta instalação (não mexe em outros ffmpeg da máquina)
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""Get-Process ffmpeg -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -like '{app}\ffmpeg\*' } | Stop-Process -Force"""; Flags: runhidden; RunOnceId: "KillFfmpeg"
+; O FFmpeg do app morre junto com ele (Job Object). Por garantia, o próprio app encerra os ffmpeg.exe que rodam de
+; {app}\ffmpeg (não mexe em outros ffmpeg da máquina). Sem PowerShell.
+Filename: "{app}\RntStudioStreamRadio.exe"; Parameters: "--encerrar-ffmpeg"; Flags: runhidden waituntilterminated; RunOnceId: "KillFfmpeg"
 
 ; A configuração em %ProgramData%\RNT Studio Stream Radio é mantida na desinstalação (reinstalar não perde a passphrase).
 

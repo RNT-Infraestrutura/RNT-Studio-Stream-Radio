@@ -111,6 +111,43 @@ jobs:
           if ($atualizar.Principal.UserId -notin "SYSTEM","S-1-5-18") { throw "Atualizar deveria rodar como SYSTEM" }
           if ($atualizar.Triggers[0].Repetition.Interval -ne "PT15M") { throw "Atualizar deveria repetir a cada 15 min" }
 
+          # Job Object: FFmpeg vinculado morre quando o processo dono é morto à força; sem vínculo (controle) continua
+          $ff = "$app\ffmpeg\ffmpeg.exe"
+          $ffArgs = "-hide_banner","-loglevel","error","-re","-f","lavfi","-i","anullsrc","-f","null","-"
+          dotnet build tests/ProcessosFilhos.Teste -c Release -o "$env:RUNNER_TEMP\pft" --nologo -v q
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar o teste do Job Object" }
+          foreach ($modo in "job","sem-job") {
+            $out = Join-Path $env:RUNNER_TEMP "pft-$modo.txt"
+            $t = Start-Process "$env:RUNNER_TEMP\pft\ProcessosFilhos.Teste.exe" -ArgumentList $modo,"`"$ff`"" -RedirectStandardOutput $out -PassThru
+            $fim = (Get-Date).AddSeconds(30)
+            while (-not ((Get-Content $out -ErrorAction SilentlyContinue) -match '^\d+$') -and (Get-Date) -lt $fim) { Start-Sleep 1 }
+            $ffpid = [int]((Get-Content $out) -match '^\d+$' | Select-Object -First 1)
+            if (-not (Get-Process -Id $ffpid -ErrorAction SilentlyContinue)) { throw "[$modo] o FFmpeg de teste não ficou rodando" }
+            Stop-Process -Id $t.Id -Force
+            Start-Sleep 3
+            $vivo = Get-Process -Id $ffpid -ErrorAction SilentlyContinue
+            Write-Host "Job Object [$modo]: processo dono morto à força; FFmpeg (PID $ffpid) $(if ($vivo) { 'continuou rodando' } else { 'foi encerrado' })"
+            if ($vivo) { Stop-Process -Id $ffpid -Force }
+            if ($modo -eq "job" -and $vivo) { throw "Com o Job Object o FFmpeg deveria morrer junto com o app" }
+            if ($modo -eq "sem-job" -and -not $vivo) { throw "Controle inválido: sem o Job Object o FFmpeg deveria continuar" }
+          }
+
+          # --encerrar-ffmpeg (usado na desinstalação): encerra o FFmpeg da pasta do app e não toca em outro ffmpeg
+          $outro = Join-Path $env:RUNNER_TEMP "outro-ffmpeg"
+          New-Item -ItemType Directory -Force $outro | Out-Null
+          Copy-Item $ff $outro
+          $a = Start-Process $ff -ArgumentList $ffArgs -PassThru
+          $b = Start-Process "$outro\ffmpeg.exe" -ArgumentList $ffArgs -PassThru
+          Start-Sleep 2
+          $p = Start-Process "$app\RntStudioStreamRadio.exe" -ArgumentList "--encerrar-ffmpeg" -Wait -PassThru
+          Start-Sleep 1
+          $aVivo = -not $a.HasExited; $bVivo = -not $b.HasExited
+          if ($bVivo) { Stop-Process -Id $b.Id -Force }
+          if ($aVivo) { Stop-Process -Id $a.Id -Force }
+          Write-Host "--encerrar-ffmpeg: código $($p.ExitCode); FFmpeg do app vivo=$aVivo; outro FFmpeg vivo=$bVivo"
+          if ($p.ExitCode -ne 0 -or $aVivo) { throw "--encerrar-ffmpeg não encerrou o FFmpeg do app" }
+          if (-not $bVivo) { throw "--encerrar-ffmpeg encerrou um FFmpeg de fora da pasta do app" }
+
           # Opção desligada (padrão): o modo agendado tem de sair na hora com código 0
           $p = Start-Process "$app\RntStudioStreamRadio.exe" -ArgumentList "--atualizacao-agendada" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "--atualizacao-agendada saiu com código $($p.ExitCode)" }
@@ -157,6 +194,10 @@ jobs:
             Remove-Item $cfg -Force
           }
 
+          # Desinstalação com um FFmpeg do app rodando: ele tem de ser encerrado e a pasta, removida
+          $ffRodando = Start-Process "$app\ffmpeg\ffmpeg.exe" -ArgumentList "-hide_banner","-loglevel","error","-re","-f","lavfi","-i","anullsrc","-f","null","-" -PassThru
+          Start-Sleep 2
+
           # Desinstalação remove as tarefas
           $p = Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Desinstalação falhou (código $($p.ExitCode))" }
@@ -164,7 +205,14 @@ jobs:
           $fim = (Get-Date).AddSeconds(60)
           while ((Get-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -ErrorAction SilentlyContinue) -and (Get-Date) -lt $fim) { Start-Sleep 2 }
           if (Get-ScheduledTask -TaskPath "\RNT Studio Stream Radio\" -ErrorAction SilentlyContinue) { throw "As tarefas ficaram depois da desinstalação" }
-          Write-Host "Instalação, tarefas, modo agendado e desinstalação: OK"
+          $fim = (Get-Date).AddSeconds(60)
+          while ((Test-Path "$app\ffmpeg\ffmpeg.exe") -and (Get-Date) -lt $fim) { Start-Sleep 2 }
+          $ffVivo = -not $ffRodando.HasExited
+          if ($ffVivo) { Stop-Process -Id $ffRodando.Id -Force }
+          if ($ffVivo) { throw "A desinstalação deixou o FFmpeg do app rodando" }
+          if (Test-Path "$app\ffmpeg\ffmpeg.exe") { throw "A desinstalação não removeu o ffmpeg.exe" }
+          Get-ChildItem $logs -Filter "instalacao-*.log" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 5 }
+          Write-Host "Instalação, tarefas, Job Object, modo agendado e desinstalação: OK"
 
       # Publica o Setup.exe direto, sem .zip em volta. Com archive: false o artefato recebe
       # o nome do próprio arquivo (RntStudioStreamRadio-Setup-<versão>.exe) e só aceita 1 arquivo.

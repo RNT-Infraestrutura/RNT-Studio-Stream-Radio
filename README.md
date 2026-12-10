@@ -26,6 +26,7 @@ Aplicativo que substitui os scripts `.bat`: captura o áudio da mesa, codifica e
   - Quando ligadas, aparecem como selos ao lado do status na tela principal.
 - **Atualização pelo próprio app**: consulta as Releases do GitHub ao abrir e a cada 6 h (desligável em Automação → *Verificar atualizações*). Quando há versão nova, aparece um selo verde no topo e a seção **Atualizações** nas configurações. Nada é instalado sem o operador clicar em **Atualizar agora**. Veja *Como a atualização funciona* abaixo.
 - Fica na bandeja (perto do relógio). Fechar no X **não** derruba a transmissão. Para encerrar: botão direito no ícone → Sair.
+- Se o app for fechado à força (Gerenciador de Tarefas, travamento), o Windows encerra o FFmpeg junto (Job Object): não fica FFmpeg "órfão" segurando o Stream ID. A desinstalação também encerra só o FFmpeg do app, sem PowerShell.
 - Interface em tema escuro (WPF), com configurações em painel lateral. Mockups em `docs/interface/`.
 
 **Onde ficam os dados**

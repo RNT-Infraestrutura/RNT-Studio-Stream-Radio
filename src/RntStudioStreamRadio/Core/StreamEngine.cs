@@ -176,6 +176,7 @@ public sealed class StreamEngine
 
         using var p = new Process { StartInfo = psi };
         p.Start();
+        ProcessosFilhos.Vincular(p);   // se o app morrer, o Windows encerra este FFmpeg junto
         _proc = p;
         // Se o Parar chegou enquanto o processo subia, mata na hora (o callback roda já, se ct estiver cancelado).
         using var reg = ct.Register(() => { try { p.Kill(true); } catch { } });
