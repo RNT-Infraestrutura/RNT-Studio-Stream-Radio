@@ -7,6 +7,7 @@
   Mockup v2 (tema escuro, minimalista). Protótipo navegável:
     ?state=onair   (padrão) tela principal transmitindo
     ?state=config  parado, com o painel de configurações aberto
+    &theme=light   tema claro (padrão: escuro)
     &static=1      sem animação (usado para gerar os PNGs)
   Não é captura do app real: é a proposta visual a ser implementada.
 -->
@@ -210,6 +211,37 @@
   .dr-f .note i { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); display: inline-block; }
   .btn.sm { height: 36px; padding: 0 14px; }
   .static *, .static *::after { transition: none !important; animation: none !important; }
+
+  /* ===== Tema claro (?theme=light): mesmas cores de UI/Paleta.Claro.xaml ===== */
+  body.light {
+    --bg: #f3f4f6; --surface: #ffffff; --surface-2: #f6f7f9; --field: #f8f9fb;
+    --line: rgba(0,0,0,.09); --line-2: rgba(0,0,0,.14);
+    --text: #14161a; --muted: #5a606b; --faint: #8a909a;
+    --green: #0e7d41; --amber: #956000; --red: #d93a30; --blue: #1f6acf;
+    background: radial-gradient(1200px 600px at 30% 0%, #dfe5ef 0%, #e9ecf1 55%, #eef0f3 100%);
+  }
+  body.light .win { border-color: rgba(0,0,0,.12); box-shadow: 0 30px 80px rgba(20,24,32,.18), 0 0 0 1px rgba(0,0,0,.06); }
+  body.light .tb-btn:hover, body.light .icon-btn:hover, body.light .btn.ghost:hover, body.light .row:hover { background: rgba(0,0,0,.045); }
+  body.light .btn:hover { background: #eceef2; border-color: rgba(0,0,0,.24); }
+  body.light .btn.primary { color: #f3f4f6; }
+  body.light .btn.primary:hover { background: #3a3f48; }
+  body.light .seg { background: #e4e6ea; }
+  body.light .seg.g.on { background: #2fd27a; } body.light .seg.a.on { background: #f5b53d; } body.light .seg.r.on { background: #f0524a; }
+  body.light .seg.hold { background: #2a2e35 !important; box-shadow: none; }
+  body.light .strip i { background: #e8eaee; }
+  body.light .strip i.drop { background: #f5b53d; }
+  body.light .seg-ctl span.on, body.light .segbig span.on { background: rgba(0,0,0,.07); }
+  body.light .row .lv { background: #c3c7ce; }
+  body.light .row .msg { color: #2b2f36; }
+  body.light .row.warn .msg { color: #8a5800; }
+  body.light .scrim { background: rgba(11,13,18,.30); }
+  body.light .drawer { background: #ffffff; box-shadow: -30px 0 60px rgba(20,24,32,.15); }
+  body.light .dr-body { scrollbar-color: #cdd1d7 transparent; }
+  body.light .input:hover { border-color: rgba(0,0,0,.24); }
+  body.light .input .tag { background: rgba(0,0,0,.05); }
+  body.light .input .ok { background: rgba(14,125,65,.1); }
+  body.light .mini-vu i { background: #e4e6ea; }
+  body.light .sw { background: #cdd1d7; } body.light .sw.on { background: var(--green); }
 </style>
 </head>
 <body>
@@ -359,6 +391,10 @@
           <div class="tg" title="Entra no ar sem intervenção do operador"><span>Transmitir ao abrir</span><span class="sw on"></span></div>
         </div>
       </div>
+      <div class="sec">
+        <span class="label">Aparência</span>
+        <div class="segbig" style="grid-template-columns:repeat(2,1fr)"><span id="thDark">Escuro</span><span id="thLight">Claro</span></div>
+      </div>
     </div>
     <div class="dr-f">
       <span class="note"><i></i>Alterações não salvas</span>
@@ -372,6 +408,7 @@
 const P = new URLSearchParams(location.search);
 const STATIC = P.get("static") === "1";
 if (STATIC) document.body.classList.add("static");
+if (P.get("theme") === "light") document.body.classList.add("light");
 const $ = id => document.getElementById(id);
 const fmt = (n, d = 1) => (n < 0 ? "−" : "") + Math.abs(n).toFixed(d).replace(".", ",");
 
@@ -475,6 +512,11 @@ document.querySelectorAll(".segbig span, .seg-ctl span").forEach(b => b.onclick 
   [...b.parentElement.children].forEach(x => x.classList.remove("on")); b.classList.add("on");
 });
 document.querySelectorAll(".sw").forEach(t => t.onclick = () => t.classList.toggle("on"));
+/* tema: troca na hora, como no app */
+const syncTema = () => { const l = document.body.classList.contains("light"); $("thLight").classList.toggle("on", l); $("thDark").classList.toggle("on", !l); };
+$("thDark").addEventListener("click", () => { document.body.classList.remove("light"); syncTema(); });
+$("thLight").addEventListener("click", () => { document.body.classList.add("light"); syncTema(); });
+syncTema();
 
 /* animação do protótipo (desligada em ?static=1) */
 if (STATIC) {

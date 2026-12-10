@@ -28,6 +28,8 @@ public sealed class AppConfig
     /// <summary>Reconecta sozinho após queda, sem limite de tentativas (espera 1, 2, 5, 10, 15 s).</summary>
     public bool ReconexaoAutomatica { get; set; } = true;
     public bool VerificarAtualizacoes { get; set; } = true;   // consulta o GitHub ao abrir e a cada 6 h; nunca instala sozinho
+    /// <summary>"escuro" (padrão) ou "claro". Vale para todos os usuários desta máquina.</summary>
+    public string Tema { get; set; } = "escuro";
     public int SilencioLimiteDb { get; set; } = -50;
     public int SilencioSegundos { get; set; } = 15;
 

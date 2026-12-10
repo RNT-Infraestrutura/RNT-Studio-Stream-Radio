@@ -5,6 +5,8 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <!-- índice 0 = paleta: Tema.Aplicar troca este item para mudar de tema -->
+                <ResourceDictionary Source="UI/Paleta.Escuro.xaml" />
                 <ResourceDictionary Source="UI/Theme.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

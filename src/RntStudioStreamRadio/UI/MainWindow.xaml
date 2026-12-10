@@ -5,7 +5,7 @@
         Title="RNT Studio Stream Radio"
         Width="1120" Height="740" MinWidth="980" MinHeight="680"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource B.Bg}" Foreground="{StaticResource B.Text}"
+        Background="{DynamicResource B.Bg}" Foreground="{DynamicResource B.Text}"
         FontFamily="{StaticResource F.Ui}" FontSize="13"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal"
         Icon="/Assets/app.ico">
@@ -21,14 +21,14 @@
         </Grid.RowDefinitions>
 
         <!-- ================= Barra de título ================= -->
-        <Border Grid.Row="0" BorderBrush="{StaticResource B.Line}" BorderThickness="0,0,0,1">
+        <Border Grid.Row="0" BorderBrush="{DynamicResource B.Line}" BorderThickness="0,0,0,1">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button x:Name="BtnUpdate" Style="{StaticResource Btn}" WindowChrome.IsHitTestVisibleInChrome="True" Visibility="Collapsed"
                             Height="26" Padding="10,0" FontSize="11.5" Margin="0,0,8,0" ui:Ui.CornerRadius="13"
-                            Background="#1A2FD27A" BorderBrush="#402FD27A" Foreground="{StaticResource B.Green}" ToolTip="Ver a atualização disponível">
+                            Background="{DynamicResource B.GreenTint}" BorderBrush="{DynamicResource B.GreenTintLine}" Foreground="{DynamicResource B.Green}" ToolTip="Ver a atualização disponível">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="M12,4 V16 M7,11 L12,16 L17,11 M5,20 H19" Stroke="{StaticResource B.Green}" StrokeThickness="2.2"
+                            <Path Data="M12,4 V16 M7,11 L12,16 L17,11 M5,20 H19" Stroke="{DynamicResource B.Green}" StrokeThickness="2.2"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
                             <TextBlock x:Name="BtnUpdateText" Text="Atualização" Margin="6,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
@@ -38,7 +38,7 @@
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="16" Height="16" Stretch="Uniform" />
                     </Button>
-                    <Rectangle Width="1" Height="18" Fill="{StaticResource B.Line2}" Margin="6,0" />
+                    <Rectangle Width="1" Height="18" Fill="{DynamicResource B.Line2}" Margin="6,0" />
                     <Button x:Name="BtnMin" Style="{StaticResource TitleBtn}" ToolTip="Minimizar">
                         <Path Data="M0,5.5 H10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Width="10" Height="10" />
                     </Button>
@@ -87,28 +87,28 @@
                                 <TextBlock x:Name="PillText" Text="PARADO" FontSize="10.5" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
-                        <TextBlock x:Name="StatusDetail" Foreground="{StaticResource B.Muted}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <TextBlock x:Name="StatusDetail" Foreground="{DynamicResource B.Muted}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" />
                         <StackPanel x:Name="Badges" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                            <Border x:Name="BadgeReconnect" CornerRadius="6" Padding="7,3" Margin="4,0,0,0" Background="#0AFFFFFF"
+                            <Border x:Name="BadgeReconnect" CornerRadius="6" Padding="7,3" Margin="4,0,0,0" Background="{DynamicResource B.Chip}"
                                     ToolTip="Reconexão automática ligada: tenta de novo sem limite (1, 2, 5, 10 e 15 s)">
                                 <StackPanel Orientation="Horizontal">
-                                    <Path Data="M20,11 A8,8 0 1 0 17.7,16.7 M20,5 V11 H14" Stroke="{StaticResource B.Muted}" StrokeThickness="2"
+                                    <Path Data="M20,11 A8,8 0 1 0 17.7,16.7 M20,5 V11 H14" Stroke="{DynamicResource B.Muted}" StrokeThickness="2"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
-                                    <TextBlock Text="Auto-reconexão" FontSize="11" Foreground="{StaticResource B.Muted}" Margin="5,0,0,0" />
+                                    <TextBlock Text="Auto-reconexão" FontSize="11" Foreground="{DynamicResource B.Muted}" Margin="5,0,0,0" />
                                 </StackPanel>
                             </Border>
-                            <Border x:Name="BadgeAutostart" CornerRadius="6" Padding="7,3" Margin="4,0,0,0" Background="#0AFFFFFF"
+                            <Border x:Name="BadgeAutostart" CornerRadius="6" Padding="7,3" Margin="4,0,0,0" Background="{DynamicResource B.Chip}"
                                     ToolTip="Abre com o Windows e entra no ar sozinho">
                                 <StackPanel Orientation="Horizontal">
-                                    <Path Data="M12,3 V11 M7,6 A8,8 0 1 0 17,6" Stroke="{StaticResource B.Muted}" StrokeThickness="2"
+                                    <Path Data="M12,3 V11 M7,6 A8,8 0 1 0 17,6" Stroke="{DynamicResource B.Muted}" StrokeThickness="2"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
-                                    <TextBlock Text="Início automático" FontSize="11" Foreground="{StaticResource B.Muted}" Margin="5,0,0,0" />
+                                    <TextBlock Text="Início automático" FontSize="11" Foreground="{DynamicResource B.Muted}" Margin="5,0,0,0" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
                     </StackPanel>
                     <TextBlock x:Name="StationName" Text="Londrina PR" FontFamily="{StaticResource F.Display}" FontSize="30" FontWeight="SemiBold" Margin="0,12,0,6" />
-                    <TextBlock x:Name="Meta" Foreground="{StaticResource B.Muted}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="Meta" Foreground="{DynamicResource B.Muted}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
@@ -119,7 +119,7 @@
                     </StackPanel>
                     <Button x:Name="BtnTest" Style="{StaticResource BtnGhost}" Margin="0,0,8,0" VerticalAlignment="Bottom" ToolTip="Ouvir a entrada sem enviar ao servidor">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="M3,14 V12 A9,9 0 0 1 21,12 V14 M3,14 H7 V20 H3 Z M17,14 H21 V20 H17 Z" Stroke="{StaticResource B.Text}" StrokeThickness="1.9"
+                            <Path Data="M3,14 V12 A9,9 0 0 1 21,12 V14 M3,14 H7 V20 H3 Z M17,14 H21 V20 H17 Z" Stroke="{DynamicResource B.Text}" StrokeThickness="1.9"
                                   StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
                             <TextBlock Text="Testar entrada" Margin="9,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
@@ -128,7 +128,7 @@
                         <StackPanel Orientation="Horizontal">
                             <Grid Width="12" Height="12" VerticalAlignment="Center">
                                 <Path x:Name="IconPlay" Data="M3,1.8 V10.2 L10.4,6 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                <Border x:Name="IconStop" Width="10" Height="10" CornerRadius="2" Background="{StaticResource B.Red}" Visibility="Collapsed" />
+                                <Border x:Name="IconStop" Width="10" Height="10" CornerRadius="2" Background="{DynamicResource B.Red}" Visibility="Collapsed" />
                             </Grid>
                             <TextBlock x:Name="BtnMainText" Text="Iniciar transmissão" Margin="9,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
@@ -140,12 +140,12 @@
             <Border Grid.Row="1" Style="{StaticResource Card}" Padding="20,16,20,10" Margin="0,0,0,14">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,14">
-                        <TextBlock DockPanel.Dock="Right" x:Name="PeakReadout" FontSize="12" Foreground="{StaticResource B.Muted}" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock DockPanel.Dock="Right" x:Name="PeakReadout" FontSize="12" Foreground="{DynamicResource B.Muted}" Typography.NumeralAlignment="Tabular" />
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="MODULAÇÃO" Style="{StaticResource Label}" VerticalAlignment="Center" />
                             <StackPanel x:Name="SignalChip" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
-                                <Ellipse x:Name="SignalDot" Width="6" Height="6" Fill="{StaticResource B.Green}" VerticalAlignment="Center" />
-                                <TextBlock x:Name="SignalText" Text="Sinal OK" FontSize="11.5" Foreground="{StaticResource B.Muted}" Margin="6,0,0,0" />
+                                <Ellipse x:Name="SignalDot" Width="6" Height="6" Fill="{DynamicResource B.Green}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="SignalText" Text="Sinal OK" FontSize="11.5" Foreground="{DynamicResource B.Muted}" Margin="6,0,0,0" />
                             </StackPanel>
                         </StackPanel>
                     </DockPanel>
@@ -160,12 +160,12 @@
                             <RowDefinition Height="19" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <TextBlock Text="L" FontSize="11" FontWeight="Bold" Foreground="{StaticResource B.Faint}" VerticalAlignment="Center" />
+                        <TextBlock Text="L" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource B.Faint}" VerticalAlignment="Center" />
                         <ui:SegmentMeter x:Name="MeterL" Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center" />
-                        <TextBlock x:Name="ValL" Grid.Column="2" Text="—" FontSize="12" Foreground="{StaticResource B.Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
-                        <TextBlock Grid.Row="1" Text="R" FontSize="11" FontWeight="Bold" Foreground="{StaticResource B.Faint}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="ValL" Grid.Column="2" Text="—" FontSize="12" Foreground="{DynamicResource B.Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Grid.Row="1" Text="R" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource B.Faint}" VerticalAlignment="Center" />
                         <ui:SegmentMeter x:Name="MeterR" Grid.Row="1" Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center" />
-                        <TextBlock x:Name="ValR" Grid.Row="1" Grid.Column="2" Text="—" FontSize="12" Foreground="{StaticResource B.Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock x:Name="ValR" Grid.Row="1" Grid.Column="2" Text="—" FontSize="12" Foreground="{DynamicResource B.Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                         <ui:ScaleBar Grid.Row="2" Grid.Column="1" Margin="0,4,10,0" />
                     </Grid>
                 </StackPanel>
@@ -189,7 +189,7 @@
                         <StackPanel Margin="16,14,16,0">
                             <TextBlock Text="BITRATE" Style="{StaticResource Label}" />
                             <TextBlock x:Name="BitVal" Margin="0,8,0,0" Typography.NumeralAlignment="Tabular" />
-                            <TextBlock x:Name="BitSub" FontSize="11.5" Foreground="{StaticResource B.Muted}" Margin="0,3,0,0" />
+                            <TextBlock x:Name="BitSub" FontSize="11.5" Foreground="{DynamicResource B.Muted}" Margin="0,3,0,0" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -200,7 +200,7 @@
                         <StackPanel Margin="16,14,16,0">
                             <TextBlock Text="PING" Style="{StaticResource Label}" />
                             <TextBlock x:Name="PingVal" Margin="0,8,0,0" Typography.NumeralAlignment="Tabular" />
-                            <TextBlock x:Name="PingSub" FontSize="11.5" Foreground="{StaticResource B.Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="PingSub" FontSize="11.5" Foreground="{DynamicResource B.Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -210,7 +210,7 @@
                         <StackPanel Margin="16,14,16,0">
                             <TextBlock Text="QUEDAS" Style="{StaticResource Label}" />
                             <TextBlock x:Name="DropVal" Margin="0,8,0,0" Typography.NumeralAlignment="Tabular" />
-                            <TextBlock x:Name="DropSub" FontSize="11.5" Foreground="{StaticResource B.Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="DropSub" FontSize="11.5" Foreground="{DynamicResource B.Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <ui:DropStrip x:Name="Strip" VerticalAlignment="Bottom" Margin="16,0,16,14" ToolTip="Últimas 24 h em blocos de 30 min: verde = transmitindo, âmbar = queda" />
                     </Grid>
@@ -220,7 +220,7 @@
                     <StackPanel Margin="16,14,16,0">
                         <TextBlock Text="ENVIADO" Style="{StaticResource Label}" />
                         <TextBlock x:Name="SentVal" Margin="0,8,0,0" Typography.NumeralAlignment="Tabular" />
-                        <TextBlock x:Name="SentSub" FontSize="11.5" Foreground="{StaticResource B.Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="SentSub" FontSize="11.5" Foreground="{DynamicResource B.Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -245,7 +245,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="ATIVIDADE" Style="{StaticResource Label}" VerticalAlignment="Center" />
-                            <Border Background="{StaticResource B.Field}" BorderBrush="{StaticResource B.Line}" BorderThickness="1" CornerRadius="8" Padding="2" Margin="12,0,0,0">
+                            <Border Background="{DynamicResource B.Field}" BorderBrush="{DynamicResource B.Line}" BorderThickness="1" CornerRadius="8" Padding="2" Margin="12,0,0,0">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton x:Name="FAll" Content="Tudo" GroupName="logf" Style="{StaticResource SegSmall}" IsChecked="True" />
                                     <RadioButton x:Name="FWarn" Content="Avisos" GroupName="logf" Style="{StaticResource SegSmall}" />
@@ -271,26 +271,26 @@
                                             <ColumnDefinition Width="14" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Time}" FontFamily="{StaticResource F.Mono}" FontSize="11.5" Foreground="{StaticResource B.Faint}" VerticalAlignment="Center" />
-                                        <Ellipse x:Name="lv" Grid.Column="1" Width="6" Height="6" Fill="#3A3E45" VerticalAlignment="Center" HorizontalAlignment="Left" />
-                                        <TextBlock x:Name="msg" Grid.Column="2" Text="{Binding Message}" Foreground="#C9CCD2" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Time}" FontFamily="{StaticResource F.Mono}" FontSize="11.5" Foreground="{DynamicResource B.Faint}" VerticalAlignment="Center" />
+                                        <Ellipse x:Name="lv" Grid.Column="1" Width="6" Height="6" Fill="{DynamicResource B.LogDot}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                        <TextBlock x:Name="msg" Grid.Column="2" Text="{Binding Message}" Foreground="{DynamicResource B.LogText}" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                     </Grid>
                                     <DataTemplate.Triggers>
                                         <DataTrigger Binding="{Binding Level}" Value="Ok">
-                                            <Setter TargetName="lv" Property="Fill" Value="{StaticResource B.Green}" />
+                                            <Setter TargetName="lv" Property="Fill" Value="{DynamicResource B.Green}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding Level}" Value="Warn">
-                                            <Setter TargetName="lv" Property="Fill" Value="{StaticResource B.Amber}" />
-                                            <Setter TargetName="msg" Property="Foreground" Value="#EAD4A6" />
+                                            <Setter TargetName="lv" Property="Fill" Value="{DynamicResource B.Amber}" />
+                                            <Setter TargetName="msg" Property="Foreground" Value="{DynamicResource B.WarnText}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding Level}" Value="Error">
-                                            <Setter TargetName="lv" Property="Fill" Value="{StaticResource B.Red}" />
-                                            <Setter TargetName="msg" Property="Foreground" Value="#F3B2AD" />
+                                            <Setter TargetName="lv" Property="Fill" Value="{DynamicResource B.Red}" />
+                                            <Setter TargetName="msg" Property="Foreground" Value="{DynamicResource B.ErrText}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding Level}" Value="Ffmpeg">
                                             <Setter TargetName="msg" Property="FontFamily" Value="{StaticResource F.Mono}" />
                                             <Setter TargetName="msg" Property="FontSize" Value="11.5" />
-                                            <Setter TargetName="msg" Property="Foreground" Value="{StaticResource B.Faint}" />
+                                            <Setter TargetName="msg" Property="Foreground" Value="{DynamicResource B.Faint}" />
                                         </DataTrigger>
                                     </DataTemplate.Triggers>
                                 </DataTemplate>
@@ -302,10 +302,10 @@
         </Grid>
 
         <!-- ================= Painel de configurações ================= -->
-        <Border x:Name="Scrim" Grid.Row="1" Background="#8C050608" Opacity="0" Visibility="Collapsed" />
+        <Border x:Name="Scrim" Grid.Row="1" Background="{DynamicResource B.Scrim}" Opacity="0" Visibility="Collapsed" />
 
-        <Border x:Name="Drawer" Grid.Row="1" Width="420" HorizontalAlignment="Right" Background="#101114"
-                BorderBrush="{StaticResource B.Line2}" BorderThickness="1,0,0,0" Visibility="Collapsed">
+        <Border x:Name="Drawer" Grid.Row="1" Width="420" HorizontalAlignment="Right" Background="{DynamicResource B.Drawer}"
+                BorderBrush="{DynamicResource B.Line2}" BorderThickness="1,0,0,0" Visibility="Collapsed">
             <Border.RenderTransform>
                 <TranslateTransform x:Name="DrawerT" X="440" />
             </Border.RenderTransform>
@@ -327,15 +327,15 @@
                     <TextBlock Text="Configurações" FontFamily="{StaticResource F.Display}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </DockPanel>
 
-                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource B.Line}" BorderThickness="0,1,0,0" Padding="24,12">
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource B.Line}" BorderThickness="0,1,0,0" Padding="24,12">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button x:Name="BtnCancel" Content="Cancelar" Style="{StaticResource BtnGhost}" Height="36" Padding="14,0" Margin="0,0,8,0" />
                             <Button x:Name="BtnSave" Content="Salvar" Style="{StaticResource BtnPrimary}" Height="36" Padding="16,0" />
                         </StackPanel>
                         <StackPanel x:Name="Note" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Hidden">
-                            <Ellipse x:Name="NoteDot" Width="6" Height="6" Fill="{StaticResource B.Amber}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="NoteText" Text="Alterações não salvas" FontSize="11.5" Foreground="{StaticResource B.Muted}" Margin="7,0,0,0"
+                            <Ellipse x:Name="NoteDot" Width="6" Height="6" Fill="{DynamicResource B.Amber}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="NoteText" Text="Alterações não salvas" FontSize="11.5" Foreground="{DynamicResource B.Muted}" Margin="7,0,0,0"
                                        TextWrapping="Wrap" MaxWidth="200" VerticalAlignment="Center" />
                         </StackPanel>
                     </DockPanel>
@@ -343,8 +343,8 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,0,24,12">
                     <StackPanel x:Name="Form">
-                        <Border x:Name="LockBanner" CornerRadius="9" Background="#14F5B53D" BorderBrush="#33F5B53D" BorderThickness="1" Padding="12,9" Margin="0,14,0,0" Visibility="Collapsed">
-                            <TextBlock Text="Pare a transmissão para editar as configurações." FontSize="12" Foreground="#EAD4A6" TextWrapping="Wrap" />
+                        <Border x:Name="LockBanner" CornerRadius="9" Background="{DynamicResource B.WarnTint}" BorderBrush="{DynamicResource B.WarnTintLine}" BorderThickness="1" Padding="12,9" Margin="0,14,0,0" Visibility="Collapsed">
+                            <TextBlock Text="Pare a transmissão para editar as configurações." FontSize="12" Foreground="{DynamicResource B.WarnText}" TextWrapping="Wrap" />
                         </Border>
 
                         <!-- Estação -->
@@ -354,8 +354,8 @@
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel>
-                                        <Border DockPanel.Dock="Right" CornerRadius="5" Background="#0FFFFFFF" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Codigo}" FontFamily="{StaticResource F.Mono}" FontSize="10.5" Foreground="{StaticResource B.Muted}" />
+                                        <Border DockPanel.Dock="Right" CornerRadius="5" Background="{DynamicResource B.Chip}" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Codigo}" FontFamily="{StaticResource F.Mono}" FontSize="10.5" Foreground="{DynamicResource B.Muted}" />
                                         </Border>
                                         <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" />
                                     </DockPanel>
@@ -365,7 +365,7 @@
 
                         <DockPanel Margin="0,10,0,6">
                             <Button x:Name="BtnRefresh" DockPanel.Dock="Right" Style="{StaticResource IconBtn}" Width="Auto" Height="18" Padding="4,0" FontSize="11.5" FontWeight="Normal" Content="Atualizar lista" />
-                            <TextBlock Text="Entrada de áudio" FontSize="12" Foreground="{StaticResource B.Muted}" />
+                            <TextBlock Text="Entrada de áudio" FontSize="12" Foreground="{DynamicResource B.Muted}" />
                         </DockPanel>
                         <Grid>
                             <ComboBox x:Name="CbDevice" />
@@ -385,7 +385,7 @@
                                 <TextBlock Text="Servidor" Style="{StaticResource FieldLabel}" />
                                 <Grid>
                                     <TextBox x:Name="TbServer" />
-                                    <TextBlock Text="endereço do Titan Live" Foreground="{StaticResource B.Faint}" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                    <TextBlock Text="endereço do Titan Live" Foreground="{DynamicResource B.Faint}" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                                Visibility="{Binding Text.IsEmpty, ElementName=TbServer, Converter={StaticResource BoolToVis}}" />
                                 </Grid>
                             </StackPanel>
@@ -400,12 +400,12 @@
                         <Grid>
                             <PasswordBox x:Name="PbPass" Padding="10,0,96,0" />
                             <TextBox x:Name="TbPass" Padding="10,0,96,0" Visibility="Collapsed" />
-                            <TextBlock x:Name="PassPlaceholder" Text="Digite a passphrase (10 a 79 caracteres)" Foreground="{StaticResource B.Faint}"
+                            <TextBlock x:Name="PassPlaceholder" Text="Digite a passphrase (10 a 79 caracteres)" Foreground="{DynamicResource B.Faint}"
                                        Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0">
-                                <Border x:Name="PassSaved" CornerRadius="5" Background="#1A2FD27A" Padding="7,2" VerticalAlignment="Center"
+                                <Border x:Name="PassSaved" CornerRadius="5" Background="{DynamicResource B.GreenTint}" Padding="7,2" VerticalAlignment="Center"
                                         ToolTip="Guardada criptografada nesta máquina (DPAPI). Deixe vazio para manter.">
-                                    <TextBlock Text="SALVA" FontSize="10" FontWeight="Bold" Foreground="{StaticResource B.Green}" />
+                                    <TextBlock Text="SALVA" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource B.Green}" />
                                 </Border>
                                 <Button x:Name="BtnEye" Style="{StaticResource IconBtn}" Width="28" Height="28" Margin="4,0,0,0" ToolTip="Mostrar / ocultar">
                                     <Path Data="M2,12 C2,12 5.5,5 12,5 C18.5,5 22,12 22,12 C22,12 18.5,19 12,19 C5.5,19 2,12 2,12 Z M15,12 A3,3 0 1 1 9,12 A3,3 0 1 1 15,12"
@@ -424,7 +424,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Bitrate AAC (kbps)" Style="{StaticResource FieldLabel}" />
-                                <Border Background="{StaticResource B.Field}" BorderBrush="{StaticResource B.Line2}" BorderThickness="1" CornerRadius="9" Padding="3" Height="35">
+                                <Border Background="{DynamicResource B.Field}" BorderBrush="{DynamicResource B.Line2}" BorderThickness="1" CornerRadius="9" Padding="3" Height="35">
                                     <UniformGrid Rows="1">
                                         <RadioButton x:Name="Br96" Content="96" Tag="96k" GroupName="br" Style="{StaticResource Seg}" />
                                         <RadioButton x:Name="Br128" Content="128" Tag="128k" GroupName="br" Style="{StaticResource Seg}" />
@@ -437,45 +437,45 @@
                                 <TextBlock Text="Latência SRT" Style="{StaticResource FieldLabel}" />
                                 <Grid>
                                     <TextBox x:Name="TbLatency" Padding="10,0,34,0" MaxLength="4" />
-                                    <TextBlock Text="ms" Foreground="{StaticResource B.Faint}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False" />
+                                    <TextBlock Text="ms" Foreground="{DynamicResource B.Faint}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" IsHitTestVisible="False" />
                                 </Grid>
                             </StackPanel>
                         </Grid>
-                        <TextBlock Style="{StaticResource Hint}">Margem para o SRT reenviar pacotes perdidos · recomendado <Run Text="2000 ms" Foreground="{StaticResource B.Muted}" FontWeight="SemiBold" /></TextBlock>
+                        <TextBlock Style="{StaticResource Hint}">Margem para o SRT reenviar pacotes perdidos · recomendado <Run Text="2000 ms" Foreground="{DynamicResource B.Muted}" FontWeight="SemiBold" /></TextBlock>
 
                         <!-- Automação -->
                         <TextBlock Text="AUTOMAÇÃO" Style="{StaticResource Label}" Margin="0,18,0,8" />
-                        <Border Background="{StaticResource B.Field}" BorderBrush="{StaticResource B.Line2}" BorderThickness="1" CornerRadius="10">
+                        <Border Background="{DynamicResource B.Field}" BorderBrush="{DynamicResource B.Line2}" BorderThickness="1" CornerRadius="10">
                             <StackPanel>
                                 <DockPanel Margin="14,10,12,10">
                                     <CheckBox x:Name="SwWindows" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" />
                                     <StackPanel>
                                         <TextBlock Text="Abrir com o Windows" />
-                                        <TextBlock Text="Inicia minimizado na bandeja ao entrar no Windows" FontSize="11.5" Foreground="{StaticResource B.Faint}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Inicia minimizado na bandeja ao entrar no Windows" FontSize="11.5" Foreground="{DynamicResource B.Faint}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </DockPanel>
-                                <Rectangle Height="1" Fill="{StaticResource B.Line}" />
+                                <Rectangle Height="1" Fill="{DynamicResource B.Line}" />
                                 <DockPanel Margin="14,10,12,10">
                                     <CheckBox x:Name="SwAuto" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" />
                                     <StackPanel>
                                         <TextBlock Text="Transmitir ao abrir" />
-                                        <TextBlock Text="Entra no ar sozinho assim que o app abre" FontSize="11.5" Foreground="{StaticResource B.Faint}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Entra no ar sozinho assim que o app abre" FontSize="11.5" Foreground="{DynamicResource B.Faint}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </DockPanel>
-                                <Rectangle Height="1" Fill="{StaticResource B.Line}" />
+                                <Rectangle Height="1" Fill="{DynamicResource B.Line}" />
                                 <DockPanel Margin="14,10,12,10">
                                     <CheckBox x:Name="SwReconnect" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" />
                                     <StackPanel>
                                         <TextBlock Text="Reconexão automática" />
-                                        <TextBlock Text="Após uma queda, tenta de novo sem limite (1, 2, 5, 10 e 15 s)" FontSize="11.5" Foreground="{StaticResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="Após uma queda, tenta de novo sem limite (1, 2, 5, 10 e 15 s)" FontSize="11.5" Foreground="{DynamicResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </DockPanel>
-                                <Rectangle Height="1" Fill="{StaticResource B.Line}" />
+                                <Rectangle Height="1" Fill="{DynamicResource B.Line}" />
                                 <DockPanel Margin="14,10,12,10">
                                     <CheckBox x:Name="SwUpdates" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" />
                                     <StackPanel>
                                         <TextBlock Text="Verificar atualizações" />
-                                        <TextBlock Text="Consulta o GitHub ao abrir e a cada 6 h. Só avisa: nunca instala sozinho" FontSize="11.5" Foreground="{StaticResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="Consulta o GitHub ao abrir e a cada 6 h. Só avisa: nunca instala sozinho" FontSize="11.5" Foreground="{DynamicResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </DockPanel>
                             </StackPanel>
@@ -484,13 +484,13 @@
                         <!-- Atualizações (fica habilitado mesmo com a rádio no ar) -->
                         <StackPanel x:Name="UpdSection">
                             <TextBlock Text="ATUALIZAÇÕES" Style="{StaticResource Label}" Margin="0,18,0,8" />
-                            <Border Background="{StaticResource B.Field}" BorderBrush="{StaticResource B.Line2}" BorderThickness="1" CornerRadius="10" Padding="14,12,12,12">
+                            <Border Background="{DynamicResource B.Field}" BorderBrush="{DynamicResource B.Line2}" BorderThickness="1" CornerRadius="10" Padding="14,12,12,12">
                                 <StackPanel>
                                     <DockPanel>
                                         <Button x:Name="BtnCheck" DockPanel.Dock="Right" Content="Verificar agora" Style="{StaticResource BtnGhost}" Height="30" Padding="12,0" FontSize="12" VerticalAlignment="Center" />
                                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                                             <TextBlock x:Name="UpdTitle" Text="Versão instalada" />
-                                            <TextBlock x:Name="UpdSub" Text="Ainda não verificado" FontSize="11.5" Foreground="{StaticResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="UpdSub" Text="Ainda não verificado" FontSize="11.5" Foreground="{DynamicResource B.Faint}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </DockPanel>
                                     <DockPanel x:Name="UpdRow" Margin="0,12,0,0" Visibility="Collapsed">
@@ -501,6 +501,17 @@
                                     </DockPanel>
                                 </StackPanel>
                             </Border>
+                        </StackPanel>
+                        <!-- Aparência (fica habilitado mesmo com a rádio no ar; vale na hora, sem "Salvar") -->
+                        <StackPanel x:Name="AparenciaSection">
+                            <TextBlock Text="APARÊNCIA" Style="{StaticResource Label}" Margin="0,18,0,8" />
+                            <Border Background="{DynamicResource B.Field}" BorderBrush="{DynamicResource B.Line2}" BorderThickness="1" CornerRadius="9" Padding="3" Height="35">
+                                <UniformGrid Rows="1">
+                                    <RadioButton x:Name="TemaEscuro" Content="Escuro" GroupName="tema" Style="{StaticResource Seg}" />
+                                    <RadioButton x:Name="TemaClaro" Content="Claro" GroupName="tema" Style="{StaticResource Seg}" />
+                                </UniformGrid>
+                            </Border>
+                            <TextBlock Style="{StaticResource Hint}" Text="Muda na hora e fica salvo para esta máquina. Não afeta a transmissão." />
                         </StackPanel>
                         <TextBlock x:Name="AppInfo" Style="{StaticResource Hint}" Margin="0,16,0,0" />
                     </StackPanel>

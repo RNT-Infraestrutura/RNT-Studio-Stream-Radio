@@ -4,11 +4,18 @@ Aplicativo que substitui os scripts `.bat`: captura o áudio da mesa, codifica e
 
 ![Tela principal no ar](docs/interface/interface-onair.png)
 
+<details><summary>Tema claro</summary>
+
+![Tela principal no tema claro](docs/interface/interface-claro.png)
+
+</details>
+
 **Funções**
 - Instalador único (`RntStudioStreamRadio-Setup-x.y.z.exe`) com FFmpeg embutido: não precisa baixar FFmpeg nem mexer no PATH.
 - Modelos (presets) das rádios: porta e Stream ID já preenchidos. **Sem senhas e sem o endereço do servidor no repositório**: os dois são digitados no app e ficam só na configuração da máquina.
 - Lista das entradas de áudio da máquina e botão **Testar entrada (sem enviar)** para conferir a modulação antes de ir ao ar.
 - Medidor de modulação L/R (pico, retenção de pico, RMS), com alertas de **silêncio** e **clipping**.
+- **Tema escuro ou claro** (Configurações → Aparência): muda na hora, inclusive com a rádio no ar, e fica salvo para a máquina.
 - Status: PARADO / CONECTANDO / NO AR / RECONECTANDO / TESTE DE ENTRADA, tempo no ar (ou fora do ar), contagem para a próxima tentativa.
 - Qualidade: bitrate real enviado e ping até o servidor (com minigráficos), quedas com faixa das últimas 24 h e tempo até reconectar, volume enviado e velocidade do encoder (deve ficar em ~1x).
 - Atividade (log) na janela, com filtros Tudo / Avisos / FFmpeg, e em arquivo diário (`%ProgramData%\RNT Studio Stream Radio\logs`, 30 dias).

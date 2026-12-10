@@ -28,8 +28,7 @@ public sealed class LogItem
 public partial class MainWindow : Window
 {
     private static readonly CultureInfo Br = new("pt-BR");
-    private static readonly Color CGreen = Color.FromRgb(0x2F, 0xD2, 0x7A), CAmber = Color.FromRgb(0xF5, 0xB5, 0x3D),
-        CBlue = Color.FromRgb(0x4C, 0x9E, 0xFF), CPurple = Color.FromRgb(0xA7, 0x8B, 0xFA), CGray = Color.FromRgb(0x8B, 0x90, 0x99);
+    private static readonly Color CGray = Color.FromRgb(0x8B, 0x90, 0x99);   // só a cor inicial; depois vem da paleta (C.*)
 
     private readonly AppConfig _cfg = AppConfig.Load();
     private readonly List<RadioPreset> _presets = RadioPreset.CarregarEmbutidos();
@@ -59,6 +58,7 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        Tema.Aplicar(_cfg.Tema);   // antes de montar a janela, para não piscar o tema errado
         InitializeComponent();
 
         Logo.Stroke = _accent;
@@ -92,7 +92,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(_cfg.StreamId) && !autostart)
         {
             AbrirPainel();
-            MostrarNota("Escolha a rádio, a entrada de áudio e a passphrase.", CAmber);
+            MostrarNota("Escolha a rádio, a entrada de áudio e a passphrase.", "B.Amber");
         }
         else if (Updater.ConsumirMarcaRetomar())
         {
@@ -172,6 +172,8 @@ public partial class MainWindow : Window
         PbPass.PasswordChanged += (_, _) => { if (TbPass.Visibility != Visibility.Visible) TbPass.Text = PbPass.Password; AtualizarSenhaUi(); MarcarAlterado(); };
         TbPass.TextChanged += (_, _) => { if (TbPass.Visibility == Visibility.Visible) PbPass.Password = TbPass.Text; };
         foreach (var rb in new[] { Br96, Br128, Br192, Br256 }) rb.Checked += (_, _) => MarcarAlterado();
+        TemaEscuro.Checked += (_, _) => MudarTema(Tema.Escuro);
+        TemaClaro.Checked += (_, _) => MudarTema(Tema.Claro);
         foreach (var sw in new[] { SwWindows, SwAuto, SwReconnect, SwUpdates })
         {
             sw.Checked += (_, _) => MarcarAlterado();
@@ -189,18 +191,16 @@ public partial class MainWindow : Window
     {
         var anterior = _state;
         _state = st;
-        (string txt, Color cor) = st switch
+        string txt = st switch
         {
-            EngineState.NoAr => ("NO AR", CGreen),
-            EngineState.Conectando => ("CONECTANDO", CBlue),
-            EngineState.Reconectando => ("RECONECTANDO", CAmber),
-            EngineState.Monitorando => ("TESTE DE ENTRADA", CPurple),
-            _ => ("PARADO", CGray),
+            EngineState.NoAr => "NO AR",
+            EngineState.Conectando => "CONECTANDO",
+            EngineState.Reconectando => "RECONECTANDO",
+            EngineState.Monitorando => "TESTE DE ENTRADA",
+            _ => "PARADO",
         };
         PillText.Text = txt;
-        AnimarCor(_accent, cor);
-        AnimarCor(_accentBg, Color.FromArgb(26, cor.R, cor.G, cor.B));
-        AnimarCor(_accentBorder, Color.FromArgb(71, cor.R, cor.G, cor.B));
+        PintarEstado();
         Pulsar(st is EngineState.NoAr or EngineState.Monitorando);
 
         bool rodando = st != EngineState.Parado;
@@ -211,7 +211,7 @@ public partial class MainWindow : Window
         BtnTest.IsEnabled = !rodando;
         LockBanner.Visibility = rodando ? Visibility.Visible : Visibility.Collapsed;
         Form.IsEnabled = true;
-        foreach (UIElement el in Form.Children) if (el != LockBanner && el != AppInfo && el != UpdSection) el.IsEnabled = !rodando;
+        foreach (UIElement el in Form.Children) if (el != LockBanner && el != AppInfo && el != UpdSection && el != AparenciaSection) el.IsEnabled = !rodando;
         BtnSave.IsEnabled = !rodando;
 
         if (st == EngineState.Parado)
@@ -229,6 +229,29 @@ public partial class MainWindow : Window
                 _tray.ShowBalloonTip(4000, "Queda na transmissão", "Reconectando automaticamente…", System.Windows.Forms.ToolTipIcon.Warning);
         }
         AtualizarNumeros();
+    }
+
+    /// <summary>Cor do selo de estado e do logo, lida da paleta ativa (chamado também ao trocar o tema).</summary>
+    private void PintarEstado()
+    {
+        var cor = (Color)FindResource(_state switch
+        {
+            EngineState.NoAr => "C.Green",
+            EngineState.Conectando => "C.Blue",
+            EngineState.Reconectando => "C.Amber",
+            EngineState.Monitorando => "C.Purple",
+            _ => "C.Muted",
+        });
+        AnimarCor(_accent, cor);
+        AnimarCor(_accentBg, Color.FromArgb(26, cor.R, cor.G, cor.B));
+        AnimarCor(_accentBorder, Color.FromArgb(71, cor.R, cor.G, cor.B));
+    }
+
+    /// <summary>Liga a cor do texto a uma chave da paleta (acompanha a troca de tema).</summary>
+    private static T Cor<T>(T el, string chave) where T : FrameworkContentElement
+    {
+        el.SetResourceReference(TextElement.ForegroundProperty, chave);
+        return el;
     }
 
     private static void AnimarCor(SolidColorBrush b, Color to) =>
@@ -264,7 +287,7 @@ public partial class MainWindow : Window
         ValR.Text = Db(_lastPeakR);
         PeakReadout.Inlines.Clear();
         PeakReadout.Inlines.Add(new Run("Pico  "));
-        PeakReadout.Inlines.Add(new Run($"{Db(_lastPeakL)} / {Db(_lastPeakR)}") { Foreground = (Brush)FindResource("B.Text"), FontWeight = FontWeights.SemiBold });
+        PeakReadout.Inlines.Add(Cor(new Run($"{Db(_lastPeakL)} / {Db(_lastPeakR)}") { FontWeight = FontWeights.SemiBold }, "B.Text"));
         PeakReadout.Inlines.Add(new Run("  dBFS"));
     }
 
@@ -282,32 +305,32 @@ public partial class MainWindow : Window
             case EngineState.NoAr:
                 TimerLabel.Text = "TEMPO NO AR";
                 TimerText.Text = Hms(agora - (s.NoArDesde ?? agora));
-                TimerText.Foreground = (Brush)FindResource("B.Text");
+                TimerText.SetResourceReference(TextBlock.ForegroundProperty, "B.Text");
                 StatusDetail.Text = "";
                 break;
             case EngineState.Reconectando:
                 TimerLabel.Text = "FORA DO AR HÁ";
                 TimerText.Text = Hms(agora - (s.UltimaQueda ?? s.SessaoDesde ?? agora));
-                TimerText.Foreground = (Brush)FindResource("B.Amber");
+                TimerText.SetResourceReference(TextBlock.ForegroundProperty, "B.Amber");
                 var falta = s.ProximaTentativa is { } p ? Math.Max(0, (int)Math.Ceiling((p - agora).TotalSeconds)) : 0;
                 StatusDetail.Text = falta > 0 ? $"nova tentativa em {falta} s · tentativa {s.Tentativa}" : $"tentativa {s.Tentativa} em andamento…";
                 break;
             case EngineState.Conectando:
                 TimerLabel.Text = "CONECTANDO";
                 TimerText.Text = Hms(agora - (s.SessaoDesde ?? agora));
-                TimerText.Foreground = (Brush)FindResource("B.Faint");
+                TimerText.SetResourceReference(TextBlock.ForegroundProperty, "B.Faint");
                 StatusDetail.Text = $"{_cfg.Servidor}:{_cfg.Porta}";
                 break;
             case EngineState.Monitorando:
                 TimerLabel.Text = "TESTE DE ENTRADA";
                 TimerText.Text = Hms(agora - (s.SessaoDesde ?? agora));
-                TimerText.Foreground = (Brush)FindResource("B.Text");
+                TimerText.SetResourceReference(TextBlock.ForegroundProperty, "B.Text");
                 StatusDetail.Text = "nada é enviado ao servidor";
                 break;
             default:
                 TimerLabel.Text = _ultimaSessao is null ? "TEMPO NO AR" : "ÚLTIMA SESSÃO";
                 TimerText.Text = Hms(_ultimaSessao ?? TimeSpan.Zero);
-                TimerText.Foreground = (Brush)FindResource("B.Faint");
+                TimerText.SetResourceReference(TextBlock.ForegroundProperty, "B.Faint");
                 StatusDetail.Text = "";
                 break;
         }
@@ -315,9 +338,10 @@ public partial class MainWindow : Window
         // ---- sinal
         bool comAudio = _state is EngineState.NoAr or EngineState.Monitorando;
         SignalChip.Visibility = comAudio ? Visibility.Visible : Visibility.Hidden;
-        (SignalText.Text, SignalDot.Fill) = s.Silencio ? ("Silêncio", (Brush)FindResource("B.Amber"))
-                                         : s.Clipping ? ("Clipping", (Brush)FindResource("B.Red"))
-                                         : ("Sinal OK", (Brush)FindResource("B.Green"));
+        (SignalText.Text, var corSinal) = s.Silencio ? ("Silêncio", "B.Amber")
+                                        : s.Clipping ? ("Clipping", "B.Red")
+                                        : ("Sinal OK", "B.Green");
+        SignalDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, corSinal);
 
         // ---- bitrate
         if (noAr && s.Kbps > 0)
@@ -363,10 +387,10 @@ public partial class MainWindow : Window
     {
         tb.Inlines.Clear();
         var r = new Run(num) { FontSize = 24, FontWeight = FontWeights.Medium };
-        if (num == "—") r.Foreground = (Brush)FindResource("B.Faint");
-        else if (alerta) r.Foreground = (Brush)FindResource("B.Amber");
+        if (num == "—") Cor(r, "B.Faint");
+        else if (alerta) Cor(r, "B.Amber");
         tb.Inlines.Add(r);
-        if (unidade.Length > 0) tb.Inlines.Add(new Run(" " + unidade) { FontSize = 12.5, Foreground = (Brush)FindResource("B.Muted") });
+        if (unidade.Length > 0) tb.Inlines.Add(Cor(new Run(" " + unidade) { FontSize = 12.5 }, "B.Muted"));
     }
 
     private async Task MedirPing()
@@ -402,10 +426,9 @@ public partial class MainWindow : Window
         }
         else
         {
-            var sep = (Brush)FindResource("B.Faint");
             void Add(string t, bool mono = false)
             {
-                if (Meta.Inlines.Count > 0) Meta.Inlines.Add(new Run("   ·   ") { Foreground = sep });
+                if (Meta.Inlines.Count > 0) Meta.Inlines.Add(Cor(new Run("   ·   "), "B.Faint"));
                 var r = new Run(t);
                 if (mono) { r.FontFamily = (FontFamily)FindResource("F.Mono"); r.FontSize = 11.5; }
                 Meta.Inlines.Add(r);
@@ -428,21 +451,21 @@ public partial class MainWindow : Window
         if (_engine.Rodando) return;
         if (_dirty && _drawerOpen)
         {
-            MostrarNota("Salve ou cancele as alterações antes de iniciar.", CAmber);
+            MostrarNota("Salve ou cancele as alterações antes de iniciar.", "B.Amber");
             return;
         }
         var erros = _cfg.Validar();
         if (erros.Count > 0)
         {
             AbrirPainel();
-            MostrarNota(erros[0], Color.FromRgb(0xF0, 0x52, 0x4A));
+            MostrarNota(erros[0], "B.Red");
             Logger.Warn("Não foi possível iniciar: " + string.Join(" ", erros));
             return;
         }
         if (!teste && string.IsNullOrEmpty(_cfg.GetPassphrase()))
         {
             AbrirPainel();
-            MostrarNota("Informe a passphrase SRT antes de transmitir.", Color.FromRgb(0xF0, 0x52, 0x4A));
+            MostrarNota("Informe a passphrase SRT antes de transmitir.", "B.Red");
             return;
         }
         if (_drawerOpen) FecharPainel();
@@ -526,6 +549,7 @@ public partial class MainWindow : Window
         SwAuto.IsChecked = _cfg.TransmitirAoAbrir;
         SwReconnect.IsChecked = _cfg.ReconexaoAutomatica;
         SwUpdates.IsChecked = _cfg.VerificarAtualizacoes;
+        (Tema.Atual == Tema.Claro ? TemaClaro : TemaEscuro).IsChecked = true;
         AtualizarSenhaUi();
         _loadingForm = false;
         _dirty = false;
@@ -543,17 +567,28 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(p.Observacao)) Logger.Warn($"{p.Nome}: {p.Observacao}");
     }
 
+    /// <summary>Troca o tema na hora e grava só esse campo (não mexe no que estiver sendo editado no painel).</summary>
+    private void MudarTema(string nome)
+    {
+        if (Tema.Atual == nome) return;
+        Tema.Aplicar(nome);
+        PintarEstado();
+        _cfg.Tema = nome;
+        try { _cfg.Save(); Logger.Info($"Tema {nome} aplicado."); }
+        catch (Exception ex) { Logger.Warn($"Tema {nome} aplicado, mas não foi possível salvar a escolha: {ex.Message}"); }
+    }
+
     private void MarcarAlterado()
     {
         if (_loadingForm) return;
         _dirty = true;
-        MostrarNota("Alterações não salvas", CAmber);
+        MostrarNota("Alterações não salvas", "B.Amber");
     }
 
-    private void MostrarNota(string texto, Color cor)
+    private void MostrarNota(string texto, string corChave)
     {
         NoteText.Text = texto;
-        NoteDot.Fill = new SolidColorBrush(cor);
+        NoteDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, corChave);
         Note.Visibility = Visibility.Visible;
     }
 
@@ -579,7 +614,7 @@ public partial class MainWindow : Window
         // monta uma cópia, valida e só então grava
         var novo = new AppConfig
         {
-            PassphraseProtegida = _cfg.PassphraseProtegida,
+            PassphraseProtegida = _cfg.PassphraseProtegida, Tema = _cfg.Tema,
             SampleRate = _cfg.SampleRate, Canais = _cfg.Canais, AudioBufferMs = _cfg.AudioBufferMs,
             SilencioLimiteDb = _cfg.SilencioLimiteDb, SilencioSegundos = _cfg.SilencioSegundos,
         };
@@ -601,7 +636,7 @@ public partial class MainWindow : Window
         if (PbPass.Password.Length > 0) novo.SetPassphrase(PbPass.Password);
 
         var erros = novo.Validar();
-        if (erros.Count > 0) { MostrarNota(erros[0], Color.FromRgb(0xF0, 0x52, 0x4A)); return; }
+        if (erros.Count > 0) { MostrarNota(erros[0], "B.Red"); return; }
 
         try
         {
@@ -611,7 +646,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MostrarNota("Falha ao salvar: " + ex.Message, Color.FromRgb(0xF0, 0x52, 0x4A));
+            MostrarNota("Falha ao salvar: " + ex.Message, "B.Red");
             Logger.Error("Falha ao salvar a configuração: " + ex.Message);
             return;
         }
@@ -653,7 +688,7 @@ public partial class MainWindow : Window
         DeviceHint.Inlines.Add(new Run($"{lista.Count} entrada(s) encontrada(s)"));
         if (faltando)
         {
-            DeviceHint.Inlines.Add(new Run(" · a entrada salva não foi encontrada (cabo/USB?)") { Foreground = (Brush)FindResource("B.Amber") });
+            DeviceHint.Inlines.Add(Cor(new Run(" · a entrada salva não foi encontrada (cabo/USB?)"), "B.Amber"));
             Logger.Warn($"Dispositivo configurado não encontrado: \"{selecionado}\".");
         }
         else DeviceHint.Inlines.Add(new Run(" · use Testar entrada para ver o sinal"));
@@ -806,7 +841,7 @@ public partial class MainWindow : Window
     {
         bool tem = _update is not null;
         UpdTitle.Text = tem ? $"Versão {_update!.Versao.ToString(3)} disponível" : $"Versão {Updater.Atual.ToString(3)} instalada";
-        UpdTitle.Foreground = tem ? (Brush)FindResource("B.Green") : (Brush)FindResource("B.Text");
+        UpdTitle.SetResourceReference(TextBlock.ForegroundProperty, tem ? "B.Green" : "B.Text");
         UpdRow.Visibility = tem ? Visibility.Visible : Visibility.Collapsed;
         BtnUpdate.Visibility = tem ? Visibility.Visible : Visibility.Collapsed;
         if (tem) BtnUpdateText.Text = $"Atualização {_update!.Versao.ToString(3)}";

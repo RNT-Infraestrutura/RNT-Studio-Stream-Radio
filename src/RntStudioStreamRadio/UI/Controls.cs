@@ -6,17 +6,33 @@ namespace RntStudioStreamRadio.UI;
 internal static class Pal
 {
     public static SolidColorBrush B(byte a, byte r, byte g, byte b) { var x = new SolidColorBrush(Color.FromArgb(a, r, g, b)); x.Freeze(); return x; }
-    public static readonly SolidColorBrush Off = B(255, 0x1B, 0x1D, 0x22);
+    // Zonas do medidor: as mesmas cores nos dois temas (são preenchimentos, não texto).
     public static readonly SolidColorBrush Green = B(255, 0x2F, 0xD2, 0x7A);
     public static readonly SolidColorBrush GreenDim = B(82, 0x2F, 0xD2, 0x7A);
     public static readonly SolidColorBrush Amber = B(255, 0xF5, 0xB5, 0x3D);
     public static readonly SolidColorBrush AmberDim = B(82, 0xF5, 0xB5, 0x3D);
     public static readonly SolidColorBrush Red = B(255, 0xF0, 0x52, 0x4A);
     public static readonly SolidColorBrush RedDim = B(90, 0xF0, 0x52, 0x4A);
-    public static readonly SolidColorBrush Hold = B(255, 0xF4, 0xF6, 0xF8);
-    public static readonly SolidColorBrush Faint = B(255, 0x5B, 0x60, 0x69);
-    public static readonly SolidColorBrush StripEmpty = B(255, 0x1D, 0x20, 0x24);
     public static readonly SolidColorBrush StripOk = B(72, 0x2F, 0xD2, 0x7A);
+
+    // Dependem do fundo: lidas da paleta ativa por Carregar (chamado em Tema.Aplicar).
+    public static SolidColorBrush Off { get; private set; } = B(255, 0x1B, 0x1D, 0x22);
+    public static SolidColorBrush Hold { get; private set; } = B(255, 0xF4, 0xF6, 0xF8);
+    public static SolidColorBrush Faint { get; private set; } = B(255, 0x5B, 0x60, 0x69);
+    public static SolidColorBrush StripEmpty { get; private set; } = B(255, 0x1D, 0x20, 0x24);
+
+    public static void Carregar(ResourceDictionary paleta)
+    {
+        SolidColorBrush Ler(string chave, SolidColorBrush atual)
+        {
+            if (paleta[chave] is not Color c) return atual;
+            var b = new SolidColorBrush(c); b.Freeze(); return b;
+        }
+        Off = Ler("C.MeterOff", Off);
+        Hold = Ler("C.MeterHold", Hold);
+        Faint = Ler("C.Faint", Faint);
+        StripEmpty = Ler("C.StripEmpty", StripEmpty);
+    }
 }
 
 /// <summary>
