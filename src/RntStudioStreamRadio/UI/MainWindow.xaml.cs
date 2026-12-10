@@ -615,7 +615,9 @@ public partial class MainWindow : Window
         try
         {
             _cfg.Save();
-            Logger.Info(ligar ? $"Atualização automática ligada: todo dia às {texto}." : "Atualização automática desligada.");
+            Logger.Info(ligar
+                ? $"Atualização automática ligada: horário {texto}, verificação às {AtualizacaoAgendada.InicioReal(hora):hh\\:mm}."
+                : "Atualização automática desligada.");
         }
         catch (Exception ex) { Logger.Error("Não foi possível salvar a atualização automática: " + ex.Message); }
         AtualizarAutoUi();
@@ -627,7 +629,9 @@ public partial class MainWindow : Window
         TbAutoHora.IsEnabled = ligado;
         AutoHint.SetResourceReference(TextBlock.ForegroundProperty, "B.Faint");
         AutoHint.Text = ligado
-            ? $"Próxima verificação: todo dia às {_cfg.HorarioAtualizacao} (instala só se houver versão nova)."
+            ? AtualizacaoAgendada.HorarioValido(_cfg.HorarioAtualizacao, out var hora)
+                ? $"A verificação roda todo dia às {AtualizacaoAgendada.InicioReal(hora):hh\\:mm} (a tarefa roda a cada 15 min: :00, :15, :30, :45) e só instala se houver versão nova."
+                : $"Horário salvo inválido ({_cfg.HorarioAtualizacao}): digite no formato HH:mm."
             : "Desligado: as atualizações só são instaladas pelo botão \"Atualizar agora\".";
     }
 

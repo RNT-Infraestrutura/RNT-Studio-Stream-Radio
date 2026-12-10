@@ -18,6 +18,13 @@ public static class AtualizacaoAgendada
         TimeSpan.TryParseExact(texto?.Trim(), @"hh\:mm", CultureInfo.InvariantCulture, out hora) && hora < TimeSpan.FromDays(1);
 
     /// <summary>Está dentro de [horário, horário + 15 min)? Considera a virada da meia-noite.</summary>
+    /// <summary>Quando a tarefa (que roda às :00, :15, :30 e :45) de fato cai dentro da janela do horário escolhido.</summary>
+    public static TimeSpan InicioReal(TimeSpan hora)
+    {
+        var passos = Math.Ceiling(hora.TotalMinutes / Janela.TotalMinutes);
+        return TimeSpan.FromMinutes(passos * Janela.TotalMinutes % (24 * 60));
+    }
+
     public static bool DentroDaJanela(TimeSpan hora, DateTime agora)
     {
         var dif = agora.TimeOfDay - hora;
