@@ -110,68 +110,18 @@ begin
 end;
 
 { ---------- Tarefas agendadas da atualização automática ----------
-  "Atualizar": SYSTEM, a cada 15 min, roda o próprio app com --atualizacao-agendada. Ele sai na hora se a opção
-               estiver desligada ou fora do horário escolhido no app (config.json); nunca usa script nem PowerShell.
-  "Reabrir":   sem gatilho; roda o app na sessão de quem estiver logado (grupo Usuários, sem privilégio).
-               O instalador agendado (SYSTEM) usa esta tarefa para reabrir o app depois de atualizar. }
-
-function XmlTarefa(Gatilhos, Principal, Comando, Argumentos, Limite: String): String;
-begin
-  Result :=
-    '<?xml version="1.0" encoding="UTF-8"?>' + #13#10 +
-    '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">' + #13#10 +
-    '  <RegistrationInfo><Author>RNT Studio Stream Radio</Author><Description>Atualização automática do RNT Studio Stream Radio (configurada no app).</Description></RegistrationInfo>' + #13#10 +
-    Gatilhos +
-    '  <Principals><Principal id="Author">' + Principal + '</Principal></Principals>' + #13#10 +
-    '  <Settings>' +
-    '<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>' +
-    '<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>' +
-    '<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>' +
-    '<StartWhenAvailable>false</StartWhenAvailable>' +
-    '<AllowStartOnDemand>true</AllowStartOnDemand>' +
-    '<Enabled>true</Enabled>' +
-    '<ExecutionTimeLimit>' + Limite + '</ExecutionTimeLimit>' +
-    '</Settings>' + #13#10 +
-    '  <Actions Context="Author"><Exec><Command>' + Comando + '</Command>' + Argumentos + '</Exec></Actions>' + #13#10 +
-    '</Task>' + #13#10;
-end;
-
-function RegistrarTarefa(Nome, Xml: String): Boolean;
-var
-  Arquivo: String;
-  Linhas: TArrayOfString;
-  Codigo: Integer;
-begin
-  Arquivo := ExpandConstant('{tmp}\tarefa.xml');
-  SetArrayLength(Linhas, 1);
-  Linhas[0] := Xml;
-  Result := SaveStringsToUTF8File(Arquivo, Linhas, False) and
-            Exec(ExpandConstant('{sys}\schtasks.exe'), '/Create /F /TN "' + Nome + '" /XML "' + Arquivo + '"', '', SW_HIDE, ewWaitUntilTerminated, Codigo) and
-            (Codigo = 0);
-  if Result then
-    Log('Tarefa agendada criada: ' + Nome)
-  else
-    Log('Falha ao criar a tarefa agendada ' + Nome + ' (código ' + IntToStr(Codigo) + ').');
-  DeleteFile(Arquivo);
-end;
+  Quem cria é o próprio app (Core/Tarefas.cs): grava o XML em UTF-16 e registra no log a mensagem do schtasks.
+  "Atualizar": SYSTEM, a cada 15 min, roda o app com --atualizacao-agendada (sai na hora fora do horário escolhido).
+  "Reabrir":   sem gatilho; reabre o app na sessão de quem estiver logado depois de uma atualização automática. }
 
 procedure CriarTarefas;
 var
-  Exe: String;
+  Codigo: Integer;
 begin
-  Exe := ExpandConstant('{app}\RntStudioStreamRadio.exe');
-  RegistrarTarefa('RNT Studio Stream Radio\Atualizar', XmlTarefa(
-    '  <Triggers><CalendarTrigger>' +
-    '<Repetition><Interval>PT15M</Interval><Duration>P1D</Duration><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>' +
-    '<StartBoundary>2026-01-01T00:00:00</StartBoundary><Enabled>true</Enabled>' +
-    '<ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>' +
-    '</CalendarTrigger></Triggers>' + #13#10,
-    '<UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel>',
-    Exe, '<Arguments>--atualizacao-agendada</Arguments>', 'PT1H'));
-  RegistrarTarefa('RNT Studio Stream Radio\Reabrir', XmlTarefa(
-    '',
-    '<GroupId>S-1-5-32-545</GroupId><RunLevel>LeastPrivilege</RunLevel>',
-    Exe, '', 'PT0S'));
+  if Exec(ExpandConstant('{app}\RntStudioStreamRadio.exe'), '--registrar-tarefas', '', SW_HIDE, ewWaitUntilTerminated, Codigo) and (Codigo = 0) then
+    Log('Tarefas agendadas criadas.')
+  else
+    Log('Falha ao criar as tarefas agendadas (código ' + IntToStr(Codigo) + '). Detalhes em logs\instalacao-*.log.');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

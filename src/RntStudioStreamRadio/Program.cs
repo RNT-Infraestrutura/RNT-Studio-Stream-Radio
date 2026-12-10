@@ -15,6 +15,12 @@ internal static class Program
             Environment.ExitCode = AtualizacaoAgendada.Executar();
             return;
         }
+        // Chamado pelo instalador (como administrador) para criar as tarefas agendadas.
+        if (args.Contains(Tarefas.ArgumentoRegistrar, StringComparer.OrdinalIgnoreCase))
+        {
+            Environment.ExitCode = Tarefas.Registrar();
+            return;
+        }
 
         // Uma instância por máquina: duas instâncias usariam o mesmo Stream ID e derrubariam uma à outra.
         Mutex? mutex = null;

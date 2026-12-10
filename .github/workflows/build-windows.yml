@@ -98,6 +98,8 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Instalação falhou (código $($p.ExitCode))" }
 
           $app = Join-Path ${env:ProgramFiles} "RNT Studio Stream Radio"
+          $logs = Join-Path ${env:ProgramData} "RNT Studio Stream Radio\logs"
+          Get-ChildItem $logs -Filter "instalacao-*.log" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName }
           if (-not (Test-Path "$app\RntStudioStreamRadio.exe")) { throw "App não instalado em $app" }
 
           foreach ($t in "Atualizar","Reabrir") {
