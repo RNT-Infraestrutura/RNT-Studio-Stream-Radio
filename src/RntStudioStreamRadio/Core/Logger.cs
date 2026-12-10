@@ -1,6 +1,6 @@
 namespace RntStudioStreamRadio.Core;
 
-public enum LogLevel { Info, Warn, Error, Ffmpeg }
+public enum LogLevel { Info, Ok, Warn, Error, Ffmpeg }
 
 /// <summary>Log em arquivo diário (%ProgramData%\RNT Studio Stream Radio\logs) + evento para a janela.</summary>
 public static class Logger
@@ -11,6 +11,7 @@ public static class Logger
     public static event Action<DateTime, LogLevel, string>? Message;
 
     public static void Info(string msg) => Write(LogLevel.Info, msg);
+    public static void Ok(string msg) => Write(LogLevel.Ok, msg);
     public static void Warn(string msg) => Write(LogLevel.Warn, msg);
     public static void Error(string msg) => Write(LogLevel.Error, msg);
     public static void Ffmpeg(string msg) => Write(LogLevel.Ffmpeg, msg);

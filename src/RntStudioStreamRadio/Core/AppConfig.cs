@@ -25,6 +25,8 @@ public sealed class AppConfig
     public int AudioBufferMs { get; set; } = 200;
 
     public bool TransmitirAoAbrir { get; set; } = false;
+    /// <summary>Reconecta sozinho após queda, sem limite de tentativas (espera 1, 2, 5, 10, 15 s).</summary>
+    public bool ReconexaoAutomatica { get; set; } = true;
     public int SilencioLimiteDb { get; set; } = -50;
     public int SilencioSegundos { get; set; } = 15;
 

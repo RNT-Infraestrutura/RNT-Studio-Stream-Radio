@@ -1,3 +1,4 @@
+using System.Windows;
 using RntStudioStreamRadio.Core;
 using RntStudioStreamRadio.UI;
 
@@ -9,21 +10,37 @@ internal static class Program
     private static void Main(string[] args)
     {
         // Uma instância por máquina: duas instâncias usariam o mesmo Stream ID e derrubariam uma à outra.
-        using var mutex = new Mutex(true, @"Global\RntStudioStreamRadio", out bool primeira);
+        Mutex? mutex = null;
+        bool primeira;
+        try { mutex = new Mutex(true, @"Global\RntStudioStreamRadio", out primeira); }
+        catch (UnauthorizedAccessException) { primeira = false; }   // aberto por outro usuário logado
+        using var _ = mutex;
         if (!primeira)
         {
             MessageBox.Show("O RNT Studio Stream Radio já está aberto (veja o ícone perto do relógio).",
-                "RNT Studio Stream Radio", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                "RNT Studio Stream Radio", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, e) => Logger.Error("Erro não tratado: " + e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Logger.Error("Erro fatal: " + e.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, e) => { Logger.Error("Erro em tarefa: " + e.Exception); e.SetObserved(); };
 
-        ApplicationConfiguration.Initialize();
+        var app = new App();
+        app.InitializeComponent();
+        app.DispatcherUnhandledException += (_, e) =>
+        {
+            // Erro de interface não deve derrubar a transmissão: registra e segue.
+            Logger.Error("Erro na interface: " + e.Exception);
+            e.Handled = true;
+        };
+
         Logger.LimparAntigos();
         bool autostart = args.Contains("--autostart", StringComparer.OrdinalIgnoreCase);
-        Application.Run(new MainForm(autostart));
+        var win = new MainWindow();
+        if (!autostart) win.Show();
+        app.SessionEnding += (_, _) => win.EncerrarPorSessao();
+        // Roda já dentro do loop do WPF, para que os "await" voltem para a thread da interface.
+        app.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => win.Inicializar(autostart));
+        app.Run();
     }
 }

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>RNT Studio Stream Radio — mockup v2</title>
+<!--
+  Mockup v2 (tema escuro, minimalista). Protótipo navegável:
+    ?state=onair   (padrão) tela principal transmitindo
+    ?state=config  parado, com o painel de configurações aberto
+    &static=1      sem animação (usado para gerar os PNGs)
+  Não é captura do app real: é a proposta visual a ser implementada.
+-->
+<style>
+  :root {
+    --bg: #0a0b0d;
+    --surface: #111215;
+    --surface-2: #15171b;
+    --field: #0c0d10;
+    --line: rgba(255,255,255,.06);
+    --line-2: rgba(255,255,255,.10);
+    --text: #eceef1;
+    --muted: #8b9099;
+    --faint: #5b6069;
+    --green: #2fd27a;
+    --amber: #f5b53d;
+    --red: #f0524a;
+    --blue: #4c9eff;
+    --accent: var(--green);
+    --ease: cubic-bezier(.2,.8,.2,1);
+    --font: "Segoe UI Variable Text", "Segoe UI", Inter, "Liberation Sans", Arial, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(1200px 600px at 30% 0%, #1b2230 0%, #0e1117 55%, #090a0c 100%);
+    font-family: var(--font); color: var(--text); font-size: 13px;
+    -webkit-font-smoothing: antialiased; display: grid; place-items: center; padding: 28px;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  svg { display: block; }
+  button { font: inherit; }
+
+  /* ---------- janela ---------- */
+  .win {
+    width: 1120px; height: 740px; background: var(--bg); border-radius: 12px; overflow: hidden; position: relative;
+    border: 1px solid rgba(255,255,255,.08);
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.6);
+    display: flex; flex-direction: column;
+  }
+  .titlebar { height: 42px; flex: none; display: flex; align-items: center; padding-left: 16px; gap: 10px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; flex: 1; color: var(--muted); font-size: 12.5px; letter-spacing: .01em; }
+  .brand b { color: var(--text); font-weight: 600; }
+  .logo { width: 18px; height: 18px; }
+  .tb-btn { width: 46px; height: 42px; display: grid; place-items: center; color: var(--muted); transition: background .15s, color .15s; }
+  .tb-btn:hover { background: rgba(255,255,255,.06); color: var(--text); }
+  .tb-btn.close:hover { background: #c42b1c; color: #fff; }
+  .icon-btn { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); transition: background .15s var(--ease), color .15s; cursor: pointer; }
+  .icon-btn:hover { background: rgba(255,255,255,.06); color: var(--text); }
+  .sep-v { width: 1px; height: 18px; background: var(--line-2); margin: 0 6px; }
+
+  .main { flex: 1; min-height: 0; padding: 26px 28px 24px; display: grid; grid-template-rows: auto auto auto minmax(0,1fr); gap: 14px; }
+
+  /* ---------- herói ---------- */
+  .hero { display: grid; grid-template-columns: 1fr auto; align-items: end; padding-bottom: 10px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 11px 0 9px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: .12em; color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    transition: color .3s var(--ease), background .3s var(--ease), border-color .3s var(--ease);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); position: relative; }
+  .live .dot { box-shadow: 0 0 10px var(--accent); }
+  .live .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--accent); animation: ping 2s var(--ease) infinite; }
+  @keyframes ping { from { transform: scale(1); opacity: .55; } to { transform: scale(3); opacity: 0; } }
+  .station { font-size: 30px; font-weight: 600; letter-spacing: -.02em; margin: 12px 0 6px; }
+  .meta { color: var(--muted); font-size: 12.5px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .meta .s { color: var(--faint); }
+  .meta code { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  .right { display: flex; align-items: flex-end; gap: 22px; }
+  .timer { text-align: right; }
+  .timer .lbl { font-size: 10.5px; letter-spacing: .14em; color: var(--faint); font-weight: 700; text-transform: uppercase; }
+  .timer .t { font-size: 44px; font-weight: 300; letter-spacing: -.03em; line-height: 1.05; margin-top: 4px; transition: color .3s; }
+  .timer .t.off { color: var(--faint); }
+  .actions { display: flex; gap: 8px; padding-bottom: 4px; }
+  .btn {
+    height: 40px; padding: 0 16px; border-radius: 10px; display: inline-flex; align-items: center; gap: 9px;
+    font-weight: 600; font-size: 13px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line-2);
+    transition: background .15s var(--ease), transform .1s var(--ease), border-color .15s, opacity .2s; cursor: pointer; user-select: none;
+  }
+  .btn:hover { background: #1c1f24; border-color: rgba(255,255,255,.16); }
+  .btn:active { transform: scale(.98); }
+  .btn.primary { background: var(--text); color: #0a0b0d; border-color: transparent; }
+  .btn.primary:hover { background: #fff; }
+  .btn.ghost { background: transparent; }
+  .btn.ghost:hover { background: rgba(255,255,255,.05); }
+  .btn:disabled { opacity: .3; pointer-events: none; }
+  .stop-sq { width: 10px; height: 10px; border-radius: 2px; background: var(--red); }
+
+  /* ---------- cartões ---------- */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .label { font-size: 10.5px; letter-spacing: .14em; color: var(--faint); font-weight: 700; text-transform: uppercase; }
+
+  /* medidor */
+  .meter { padding: 16px 20px 10px; }
+  .meter-h { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .meter-h .spacer { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+  .chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .readout { font-size: 12px; color: var(--muted); }
+  .readout b { color: var(--text); font-weight: 600; }
+  .ch { display: grid; grid-template-columns: 16px 1fr 46px; align-items: center; gap: 10px; height: 16px; margin-bottom: 7px; }
+  .ch .n { font-size: 11px; color: var(--faint); font-weight: 700; }
+  .ch .v { font-size: 12px; color: var(--muted); text-align: right; }
+  .segs { display: flex; gap: 2px; height: 12px; }
+  .seg { flex: 1; border-radius: 2px; background: #1b1d22; transition: background 60ms linear; }
+  .seg.g.on { background: var(--green); } .seg.g.mid { background: rgba(47,210,122,.32); }
+  .seg.a.on { background: var(--amber); } .seg.a.mid { background: rgba(245,181,61,.32); }
+  .seg.r.on { background: var(--red); }   .seg.r.mid { background: rgba(240,82,74,.35); }
+  .seg.hold { background: #f4f6f8 !important; box-shadow: 0 0 6px rgba(255,255,255,.45); }
+  .seg.r.hold { background: var(--red) !important; box-shadow: 0 0 8px rgba(240,82,74,.8); }
+  .scale { display: grid; grid-template-columns: 16px 1fr 46px; gap: 10px; margin-top: 3px; }
+  .scale .track { position: relative; height: 14px; }
+  .scale .track span { position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--faint); top: 1px; }
+  .scale .track span:first-child { transform: none; }
+  .scale .track span:last-child { transform: translateX(-100%); }
+
+  /* números */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+  .stat { padding: 14px 16px 0; height: 112px; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .stat .val { font-size: 24px; font-weight: 500; letter-spacing: -.02em; margin-top: 8px; }
+  .stat .val small { font-size: 12.5px; color: var(--muted); font-weight: 500; margin-left: 4px; letter-spacing: 0; }
+  .stat .val.dim { color: var(--faint); }
+  .stat .sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; position: relative; z-index: 1; }
+  .stat .val.warn { color: var(--amber); }
+  .strip { position: absolute; left: 16px; right: 16px; bottom: 14px; display: flex; gap: 2px; height: 8px; }
+  .strip i { flex: 1; border-radius: 1.5px; background: #1d2024; }
+  .strip i.ok { background: rgba(47,210,122,.28); }
+  .strip i.drop { background: var(--amber); box-shadow: 0 0 6px rgba(245,181,61,.5); }
+  .spark { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34px; }
+
+  /* atividade */
+  .log { display: flex; flex-direction: column; min-height: 0; padding: 12px 8px 6px 16px; }
+  .log-h { display: flex; align-items: center; gap: 12px; padding-right: 8px; margin-bottom: 6px; }
+  .log-h .spacer { flex: 1; }
+  .seg-ctl { display: inline-flex; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+  .seg-ctl span { padding: 4px 10px; border-radius: 6px; font-size: 11.5px; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+  .seg-ctl span.on { background: rgba(255,255,255,.08); color: var(--text); }
+  .rows { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+          -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 34px); mask-image: linear-gradient(to bottom, transparent 0, #000 34px); }
+  .row { display: grid; grid-template-columns: 66px 14px 1fr; align-items: center; padding: 4px 8px 4px 0; font-size: 12.5px; border-radius: 6px; }
+  .row:hover { background: rgba(255,255,255,.025); }
+  .row .tm { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+  .row .lv { width: 6px; height: 6px; border-radius: 50%; background: #3a3e45; }
+  .row.warn .lv { background: var(--amber); } .row.err .lv { background: var(--red); } .row.ok .lv { background: var(--green); }
+  .row .msg { color: #c9ccd2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.ff .msg { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+  .row.warn .msg { color: #ead4a6; }
+  .row .msg em { font-style: normal; color: var(--muted); }
+
+  /* ---------- painel de configurações ---------- */
+  .scrim { z-index: 5; position: absolute; inset: 42px 0 0 0; background: rgba(5,6,8,.55); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .25s var(--ease); }
+  .drawer {
+    z-index: 6; position: absolute; top: 42px; right: 0; bottom: 0; width: 420px; background: #101114; border-left: 1px solid var(--line-2);
+    box-shadow: -30px 0 60px rgba(0,0,0,.45); transform: translateX(102%); transition: transform .32s var(--ease);
+    display: flex; flex-direction: column;
+  }
+  .open .scrim { opacity: 1; pointer-events: auto; }
+  .open .drawer { transform: none; }
+  .dr-h { display: flex; align-items: center; padding: 14px 16px 0 24px; }
+  .dr-h h2 { margin: 0; font-size: 16px; font-weight: 600; flex: 1; letter-spacing: -.01em; }
+  .dr-body { flex: 1; overflow-y: auto; padding: 0 24px 12px; scrollbar-width: thin; scrollbar-color: #2a2d33 transparent; }
+  .sec { margin-top: 13px; }
+  .sec > .label { margin-bottom: 8px; display: block; }
+  .field { margin-bottom: 8px; }
+  .flabel { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 112px; gap: 10px; }
+  .input {
+    height: 35px; border-radius: 9px; background: var(--field); border: 1px solid var(--line-2); display: flex; align-items: center;
+    padding: 0 11px; gap: 8px; color: var(--text); font-size: 13px; transition: border-color .15s, box-shadow .15s;
+  }
+  .input:hover { border-color: rgba(255,255,255,.16); }
+  .input.focus { border-color: rgba(76,158,255,.7); box-shadow: 0 0 0 3px rgba(76,158,255,.16); }
+  .input .grow { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .input .suffix { color: var(--faint); font-size: 12px; }
+  .input .tag { font-family: var(--mono); font-size: 10.5px; color: var(--muted); background: rgba(255,255,255,.06); border-radius: 5px; padding: 2px 6px; }
+  .input .ok { font-size: 10px; color: var(--green); background: rgba(47,210,122,.1); border-radius: 5px; padding: 2px 7px; font-weight: 700; letter-spacing: .06em; }
+  .chev { color: var(--faint); flex: none; }
+  .dots { letter-spacing: 2px; color: var(--muted); }
+  .mini-vu { display: flex; gap: 2px; align-items: flex-end; height: 14px; }
+  .mini-vu i { width: 3px; border-radius: 1px; background: #23262c; display: block; transition: background 60ms; }
+  .mini-vu i.on { background: var(--green); }
+  .hint { font-size: 11.5px; color: var(--faint); margin-top: 6px; line-height: 1.45; }
+  .hint b { color: var(--muted); font-weight: 600; }
+  .hint .g { color: var(--green); font-weight: 600; }
+  .segbig { display: grid; grid-template-columns: repeat(5,1fr); background: var(--field); border: 1px solid var(--line-2); border-radius: 9px; padding: 3px; height: 35px; }
+  .segbig span { display: grid; place-items: center; border-radius: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+  .segbig span:hover { color: var(--text); }
+  .segbig span.on { background: rgba(255,255,255,.09); color: var(--text); font-weight: 600; }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tg { height: 38px; gap: 8px; white-space: nowrap; border: 1px solid var(--line-2); border-radius: 9px; background: var(--field); display: flex; align-items: center; justify-content: space-between; padding: 0 9px 0 11px; font-size: 12.5px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line); }
+  .toggle-row.first { border-top: 0; padding-top: 2px; }
+  .toggle-row .t1 { font-size: 13px; } .toggle-row .t2 { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+  .sw { width: 34px; height: 20px; border-radius: 999px; background: #2a2d33; position: relative; transition: background .2s var(--ease); flex: none; cursor: pointer; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s var(--ease); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .sw.on { background: var(--green); } .sw.on::after { transform: translateX(14px); }
+  .dr-f { display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--line); }
+  .dr-f .note { flex: 1; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+  .dr-f .note i { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); display: inline-block; }
+  .btn.sm { height: 36px; padding: 0 14px; }
+  .static *, .static *::after { transition: none !important; animation: none !important; }
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <!-- barra de título própria -->
+  <div class="titlebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 18 18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M3 7v4M7 4v10M11 6v6M15 8v2"/></svg>
+      <b>RNT Studio Stream Radio</b>
+    </div>
+    <div class="icon-btn" id="gear" title="Configurações">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </div>
+    <div class="sep-v"></div>
+    <div class="tb-btn"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5.5h10" stroke="currentColor"/></svg></div>
+    <div class="tb-btn"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><rect x=".5" y=".5" width="9" height="9" rx="1.5" stroke="currentColor"/></svg></div>
+    <div class="tb-btn close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor"/></svg></div>
+  </div>
+
+  <div class="main">
+    <!-- herói: estado, estação, tempo e ação -->
+    <section class="hero">
+      <div>
+        <span class="pill" id="pill"><span class="dot"></span><span id="pillTxt">NO AR</span></span>
+        <div class="station">Londrina PR</div>
+        <div class="meta">
+          <code>rntLondrinaPR</code><span class="s">·</span>
+          <span>srt.exemplo.com:50021</span><span class="s">·</span>
+          <span>AAC 128k estéreo</span><span class="s">·</span>
+          <span>SRT 2 s · AES-128</span>
+        </div>
+      </div>
+      <div class="right">
+        <div class="timer">
+          <div class="lbl" id="timerLbl">Tempo no ar</div>
+          <div class="t num" id="timer">02:14:37</div>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" id="btnTest" title="Ouvir a entrada sem enviar ao servidor">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>
+            Testar entrada
+          </button>
+          <button class="btn" id="btnMain"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- modulação -->
+    <section class="card meter">
+      <div class="meter-h">
+        <span class="label">Modulação</span>
+        <span class="chip" id="sigChip"><i></i>Sinal OK</span>
+        <span class="spacer"></span>
+        <span class="readout num">Pico <b id="pkRead">−9,4 / −10,1</b> dBFS</span>
+      </div>
+      <div class="ch"><span class="n">L</span><div class="segs" id="segL"></div><span class="v num" id="vL">−9,4</span></div>
+      <div class="ch"><span class="n">R</span><div class="segs" id="segR"></div><span class="v num" id="vR">−10,1</span></div>
+      <div class="scale"><span></span><div class="track" id="scale"></div><span></span></div>
+    </section>
+
+    <!-- números -->
+    <section class="stats">
+      <div class="card stat">
+        <span class="label">Bitrate</span>
+        <div class="val num" id="sBit"></div>
+        <div class="sub">alvo 128 kbps</div>
+        <svg class="spark" id="spBit" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card stat">
+        <span class="label">Ping</span>
+        <div class="val num" id="sPing"></div>
+        <div class="sub">até srt.exemplo.com</div>
+        <svg class="spark" id="spPing" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card stat">
+        <span class="label">Quedas</span>
+        <div class="val num warn">1</div>
+        <div class="sub">última às 08:47 · voltou em 3 s</div>
+        <div class="strip" title="Quedas nas últimas 24 h (blocos de 30 min)" id="strip"></div>
+      </div>
+      <div class="card stat">
+        <span class="label">Enviado</span>
+        <div class="val num" id="sSent">129,2<small>MB</small></div>
+        <div class="sub" id="sSentSub">sessão 2h 49m · encoder 1,00×</div>
+      </div>
+    </section>
+
+    <!-- atividade -->
+    <section class="card log">
+      <div class="log-h">
+        <span class="label">Atividade</span>
+        <span class="seg-ctl"><span class="on">Tudo</span><span>Avisos</span><span>FFmpeg</span></span>
+        <span class="spacer"></span>
+        <div class="icon-btn" title="Abrir pasta de logs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+        <div class="icon-btn" title="Copiar log"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></div>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+  </div>
+
+  <!-- configurações (painel lateral) -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer">
+    <div class="dr-h">
+      <h2>Configurações</h2>
+      <div class="icon-btn" id="closeDr"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+    </div>
+    <div class="dr-body">
+      <div class="sec">
+        <span class="label">Estação</span>
+        <div class="field"><span class="flabel">Rádio</span>
+          <div class="input"><span class="grow">Londrina PR</span><span class="tag">ldn</span><svg class="chev" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        </div>
+        <div class="field"><span class="flabel">Entrada de áudio</span>
+          <div class="input"><span class="grow">Microphone (USB Audio CODEC )</span>
+            <span class="mini-vu" id="miniVu"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:14px"></i></span>
+            <svg class="chev" width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          <div class="hint">2 entradas encontradas · <span class="g">sinal detectado</span> nesta entrada</div>
+        </div>
+      </div>
+      <div class="sec">
+        <span class="label">Destino SRT</span>
+        <div class="field grid2">
+          <div><span class="flabel">Servidor</span><div class="input"><span class="grow">srt.exemplo.com</span></div></div>
+          <div><span class="flabel">Porta</span><div class="input num"><span class="grow">50021</span></div></div>
+        </div>
+        <div class="field"><span class="flabel">Stream ID</span><div class="input"><span class="grow" style="font-family:var(--mono);font-size:12.5px">rntLondrinaPR</span></div></div>
+        <div class="field"><span class="flabel">Passphrase</span>
+          <div class="input focus" title="Guardada criptografada nesta máquina (DPAPI)"><span class="grow dots">••••••••••••••••••</span><span class="ok">SALVA</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        </div>
+      </div>
+      <div class="sec">
+        <span class="label">Codificação</span>
+        <div class="field grid2" style="grid-template-columns:1fr 112px">
+          <div><span class="flabel">Bitrate AAC (kbps)</span>
+            <div class="segbig num" style="grid-template-columns:repeat(4,1fr)"><span>96</span><span class="on">128</span><span>192</span><span>256</span></div></div>
+          <div><span class="flabel">Latência SRT</span>
+            <div class="input num"><span class="grow">2000</span><span class="suffix">ms</span></div></div>
+        </div>
+        <div class="hint" style="margin-top:-2px">Margem para o SRT reenviar pacotes perdidos · recomendado <b>2000 ms</b></div>
+      </div>
+      <div class="sec">
+        <span class="label">Inicialização</span>
+        <div class="toggles">
+          <div class="tg" title="Inicia minimizado na bandeja"><span>Abrir com o Windows</span><span class="sw on"></span></div>
+          <div class="tg" title="Entra no ar sem intervenção do operador"><span>Transmitir ao abrir</span><span class="sw on"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="dr-f">
+      <span class="note"><i></i>Alterações não salvas</span>
+      <button class="btn ghost sm" id="cancelDr">Cancelar</button>
+      <button class="btn primary sm">Salvar</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+const P = new URLSearchParams(location.search);
+const STATIC = P.get("static") === "1";
+if (STATIC) document.body.classList.add("static");
+const $ = id => document.getElementById(id);
+const fmt = (n, d = 1) => (n < 0 ? "−" : "") + Math.abs(n).toFixed(d).replace(".", ",");
+
+/* medidor: mesmas zonas do VuMeter.cs (-60..0 dBFS; verde ≤ -18, âmbar ≤ -6, vermelho acima) */
+const N = 60;
+function buildSegs(el) {
+  for (let i = 0; i < N; i++) {
+    const top = -60 + i + 1, s = document.createElement("i");
+    s.className = "seg " + (top <= -18 ? "g" : top <= -6 ? "a" : "r");
+    el.appendChild(s);
+  }
+  return [...el.children];
+}
+const segs = { L: buildSegs($("segL")), R: buildSegs($("segR")) };
+function paint(ch, rms, pk, hold) {
+  const hi = Math.min(N - 1, Math.max(0, Math.round(hold + 60) - 1));
+  segs[ch].forEach((s, i) => {
+    const top = -60 + i + 1;
+    s.classList.toggle("on", top <= rms + .5);
+    s.classList.toggle("mid", top > rms + .5 && top <= pk + .5);
+    s.classList.toggle("hold", hold > -59 && i === hi);
+  });
+}
+for (const db of [-60, -48, -36, -24, -18, -12, -6, -3, 0]) {
+  const sp = document.createElement("span");
+  sp.textContent = db === 0 ? "0" : "−" + Math.abs(db);
+  sp.style.left = ((db + 60) / 60 * 100) + "%";
+  $("scale").appendChild(sp);
+}
+
+/* tira de 24 h: 48 blocos de 30 min; a sessão começou às 08:12 e a queda foi às 08:47 */
+for (let i = 0; i < 48; i++) {
+  const b = document.createElement("i");
+  b.className = i < 26 ? "" : i === 27 ? "drop" : "ok";
+  $("strip").appendChild(b);
+}
+
+/* minigráficos */
+function spark(svg, data, color, lo, hi) {
+  const w = svg.getBoundingClientRect().width || 240, h = 34;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const x = i => i / (data.length - 1) * w, y = v => h - 4 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (h - 10);
+  const line = data.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
+  const gid = svg.id + "g";
+  svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line} L${w} ${h} L0 ${h}Z" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" opacity=".85"/>`;
+}
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const bit = Array.from({ length: 48 }, () => 127 + rnd() * 4);
+const ping = Array.from({ length: 48 }, (_, i) => 16 + rnd() * 5 + (i > 30 && i < 34 ? 9 : 0));
+
+/* atividade */
+const LOG_ON = [
+  ["08:12:44", "", "Aplicativo iniciado · FFmpeg 9.1 (gyan.dev)"],
+  ["08:12:45", "", "2 entradas de áudio encontradas"],
+  ["08:12:45", "", "Iniciando transmissão <em>→ srt.exemplo.com:50021 · rntLondrinaPR · AAC 128k · 2000 ms</em>"],
+  ["08:12:47", "ok", "Conectado ao servidor. Enviando áudio."],
+  ["08:47:26", "ff", "[aost#0:0/aac] Error submitting a packet to the muxer: Input/output error"],
+  ["08:47:26", "ff", "[out#0/mpegts] Error muxing a packet"],
+  ["08:47:31", "warn", "Queda nº 1 · FFmpeg encerrou (código 251) · nova tentativa em 1 s"],
+  ["08:47:34", "ok", "Reconectado ao servidor. Enviando áudio."],
+];
+const LOG_OFF = LOG_ON.concat([["11:01:50", "", "Transmissão parada pelo operador."]]);
+const renderLog = list => $("rows").innerHTML = list.map(([t, c, m]) =>
+  `<div class="row ${c}"><span class="tm">${t}</span><span class="lv"></span><span class="msg">${m}</span></div>`).join("");
+
+/* estados */
+let state;
+function setState(s) {
+  state = s;
+  const on = s === "onair";
+  document.documentElement.style.setProperty("--accent", on ? "#2fd27a" : "#8b9099");
+  $("pill").classList.toggle("live", on);
+  $("pillTxt").textContent = on ? "NO AR" : "PARADO";
+  $("timerLbl").textContent = on ? "Tempo no ar" : "Última sessão";
+  $("timer").classList.toggle("off", !on);
+  if (!on) $("timer").textContent = "02:49:05";
+  $("btnMain").className = on ? "btn" : "btn primary";
+  $("btnMain").innerHTML = on ? '<span class="stop-sq"></span>Parar'
+    : '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 1.8v8.4a.6.6 0 0 0 .9.5l6.8-4.2a.6.6 0 0 0 0-1L3.9 1.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>Iniciar transmissão';
+  $("btnTest").disabled = on;
+  $("sigChip").style.visibility = on ? "visible" : "hidden";
+  $("sBit").className = "val num" + (on ? "" : " dim");
+  $("sPing").className = "val num" + (on ? "" : " dim");
+  $("sBit").innerHTML = on ? Math.round(bit.at(-1)) + "<small>kbps</small>" : "—";
+  $("sPing").innerHTML = on ? Math.round(ping.at(-1)) + "<small>ms</small>" : "—";
+  if (on) { paint("L", -19.8, -9.4, -6.8); paint("R", -20.6, -10.1, -7.5); $("vL").textContent = "−9,4"; $("vR").textContent = "−10,1"; $("pkRead").textContent = "−9,4 / −10,1"; }
+  else { paint("L", -99, -99, -99); paint("R", -99, -99, -99); $("vL").textContent = $("vR").textContent = "—"; $("pkRead").textContent = "— / —"; }
+  spark($("spBit"), bit, on ? "#2fd27a" : "#3a3e45", 110, 140);
+  spark($("spPing"), ping, on ? "#4c9eff" : "#3a3e45", 5, 40);
+  renderLog(on ? LOG_ON : LOG_OFF);
+}
+setState(P.get("state") === "config" ? "stopped" : "onair");
+if (P.get("state") === "config") $("win").classList.add("open");
+
+/* interação */
+$("gear").onclick = () => $("win").classList.toggle("open");
+$("closeDr").onclick = $("cancelDr").onclick = $("scrim").onclick = () => $("win").classList.remove("open");
+$("btnMain").onclick = () => setState(state === "onair" ? "stopped" : "onair");
+document.querySelectorAll(".segbig span, .seg-ctl span").forEach(b => b.onclick = () => {
+  [...b.parentElement.children].forEach(x => x.classList.remove("on")); b.classList.add("on");
+});
+document.querySelectorAll(".sw").forEach(t => t.onclick = () => t.classList.toggle("on"));
+
+/* animação do protótipo (desligada em ?static=1) */
+if (STATIC) {
+  [...$("miniVu").children].forEach((m, i) => m.classList.toggle("on", i < 4));
+} else {
+  let secs = 2 * 3600 + 14 * 60 + 37, rmsL = -20, rmsR = -21, pkL = -10, pkR = -11, hL = -7, hR = -8, hLt = 0, hRt = 0, f = 0;
+  setInterval(() => {
+    f++;
+    const tgt = -19 + Math.sin(f / 23) * 4 + (Math.random() - .5) * 5;
+    rmsL += (tgt - rmsL) * .35; rmsR += (tgt - 1 + (Math.random() - .5) * 2 - rmsR) * .35;
+    const tL = rmsL + 8 + Math.random() * 5, tR = rmsR + 8 + Math.random() * 5;
+    pkL = Math.max(tL, pkL - 1.2); pkR = Math.max(tR, pkR - 1.2);
+    if (pkL >= hL || f - hLt > 40) { hL = pkL; hLt = f; }
+    if (pkR >= hR || f - hRt > 40) { hR = pkR; hRt = f; }
+    if (state === "onair") {
+      paint("L", rmsL, pkL, hL); paint("R", rmsR, pkR, hR);
+      if (f % 4 === 0) { $("vL").textContent = fmt(pkL); $("vR").textContent = fmt(pkR); $("pkRead").textContent = fmt(pkL) + " / " + fmt(pkR); }
+    }
+    const lvl = $("win").classList.contains("open") ? Math.max(0, Math.round((rmsL + 40) / 4)) : 0;
+    [...$("miniVu").children].forEach((m, i) => m.classList.toggle("on", i < lvl));
+  }, 50);
+  setInterval(() => {
+    if (state !== "onair") return;
+    secs++;
+    const p2 = n => String(n).padStart(2, "0");
+    $("timer").textContent = `${p2(Math.floor(secs / 3600))}:${p2(Math.floor(secs / 60) % 60)}:${p2(secs % 60)}`;
+    bit.shift(); bit.push(127 + Math.random() * 4); spark($("spBit"), bit, "#2fd27a", 110, 140);
+    $("sBit").innerHTML = Math.round(bit.at(-1)) + "<small>kbps</small>";
+    if (secs % 5 === 0) { ping.shift(); ping.push(16 + Math.random() * 5); spark($("spPing"), ping, "#4c9eff", 5, 40); $("sPing").innerHTML = Math.round(ping.at(-1)) + "<small>ms</small>"; }
+  }, 1000);
+}
+</script>
+</body>
+</html>

@@ -3,6 +3,8 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- Interface em WPF. WinForms só para o ícone da bandeja (NotifyIcon), que o WPF não tem. -->
+    <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -10,6 +12,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>RntStudioStreamRadio</AssemblyName>
     <RootNamespace>RntStudioStreamRadio</RootNamespace>
+    <StartupObject>RntStudioStreamRadio.Program</StartupObject>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Product>RNT Studio Stream Radio</Product>
     <Company>Novo Tempo - Infraestrutura</Company>
     <Version>1.0.0</Version>
@@ -25,11 +29,19 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Evita conflitos de nomes WPF x WinForms (Application, MessageBox, Color...). WinForms é usado com nome completo. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\presets.json" LogicalName="presets.json" />
+    <Resource Include="Assets\app.ico" />
   </ItemGroup>
 
 </Project>

@@ -8,12 +8,18 @@ public enum EngineState { Parado, Conectando, NoAr, Reconectando, Monitorando }
 public sealed class EngineStats
 {
     public string Bitrate = "-";
+    public double Kbps;                    // bitrate real enviado ao SRT
     public long BytesEnviados;
     public string Velocidade = "-";
-    public int Quedas;
-    public DateTime? SessaoDesde;   // quando clicou em Iniciar
-    public DateTime? NoArDesde;     // início da conexão atual
+    public int Quedas;                     // perdeu a conexão depois de estar no ar
+    public int FalhasConexao;              // tentativas que não chegaram a conectar
+    public int Tentativa;                  // tentativa atual de reconexão (0 = conectado)
+    public DateTime? ProximaTentativa;     // quando será a próxima tentativa
+    public DateTime? SessaoDesde;          // quando clicou em Iniciar
+    public DateTime? NoArDesde;            // início da conexão atual
     public DateTime? UltimaQueda;
+    public TimeSpan? VoltouEm;             // quanto tempo levou para reconectar após a última queda
+    public IReadOnlyList<DateTime> HistoricoQuedas = Array.Empty<DateTime>();   // trocado inteiro (lido pela interface)
     public bool Silencio;
     public bool Clipping;
 }
@@ -40,6 +46,7 @@ public sealed class StreamEngine
     private DateTime _ultimoSom;
     private long _srtAnterior;
     private DateTime _tAnterior;
+    private bool _conectouNestaExecucao;
     private static readonly int[] Espera = { 1, 2, 5, 10, 15 };
 
     public void Start(AppConfig cfg, bool somenteMonitor)
@@ -55,7 +62,7 @@ public sealed class StreamEngine
     {
         _cts?.Cancel();
         Matar();
-        if (_loop != null) { try { await _loop; } catch { } }
+        if (_loop != null) { try { await _loop.ConfigureAwait(false); } catch { } }
         SetState(EngineState.Parado, "Transmissão parada pelo operador.");
     }
 
@@ -95,26 +102,55 @@ public sealed class StreamEngine
         while (!ct.IsCancellationRequested)
         {
             var inicio = DateTime.Now;
-            SetState(monitor ? EngineState.Monitorando : (Stats.Quedas == 0 ? EngineState.Conectando : EngineState.Reconectando),
-                     monitor ? "Monitorando entrada (sem enviar ao servidor)." : $"Conectando a {cfg.Servidor}:{cfg.Porta} ({cfg.StreamId})...");
+            _conectouNestaExecucao = false;
+            Stats.ProximaTentativa = null;
+            if (monitor) SetState(EngineState.Monitorando, "Testando a entrada (sem enviar ao servidor).");
+            else if (tentativa == 0) SetState(EngineState.Conectando, $"Conectando a {cfg.Servidor}:{cfg.Porta}...");
+            else SetState(EngineState.Reconectando, $"Tentativa {tentativa} de reconexão...");
+
             int code;
             try { code = await RodarUmaVez(cfg, monitor, ct); }
             catch (Exception ex) { Logger.Error($"Falha ao iniciar FFmpeg: {ex.Message}"); code = -1; }
 
             if (ct.IsCancellationRequested) break;
 
-            Stats.Quedas++;
-            Stats.UltimaQueda = DateTime.Now;
             Stats.NoArDesde = null;
+            if (_conectouNestaExecucao)
+            {
+                Stats.Quedas++;
+                Stats.UltimaQueda = DateTime.Now;
+                Stats.HistoricoQuedas = Stats.HistoricoQuedas.Where(d => d >= DateTime.Now.AddHours(-24)).Append(DateTime.Now).ToArray();
+                Logger.Warn($"Queda nº {Stats.Quedas}: FFmpeg encerrou (código {code}).");
+            }
+            else if (!monitor)
+            {
+                Stats.FalhasConexao++;
+                Logger.Warn($"Não foi possível conectar a {cfg.Servidor}:{cfg.Porta} (código {code}).");
+            }
+            else
+            {
+                Logger.Warn($"Teste de entrada encerrou (código {code}). Verifique o dispositivo.");
+            }
+
+            if (monitor) break;   // teste de entrada não reconecta: o operador corrige e testa de novo
+            if (!cfg.ReconexaoAutomatica)
+            {
+                Logger.Warn("Reconexão automática desligada: transmissão parada.");
+                break;
+            }
+
             // Se ficou no ar mais de 60 s, recomeça a espera progressiva do início.
             if ((DateTime.Now - inicio).TotalSeconds > 60) tentativa = 0;
             var espera = Espera[Math.Min(tentativa, Espera.Length - 1)];
             tentativa++;
-            Logger.Warn($"FFmpeg encerrou (código {code}). Queda nº {Stats.Quedas}. Nova tentativa em {espera} s.");
-            SetState(EngineState.Reconectando, $"Queda detectada. Reconectando em {espera} s...");
+            Stats.Tentativa = tentativa;
+            Stats.ProximaTentativa = DateTime.Now.AddSeconds(espera);
+            Logger.Info($"Nova tentativa em {espera} s (tentativa {tentativa}).");
+            SetState(EngineState.Reconectando, $"Reconectando em {espera} s · tentativa {tentativa}");
             StatsUpdated?.Invoke(Stats);
             try { await Task.Delay(TimeSpan.FromSeconds(espera), ct); } catch (TaskCanceledException) { break; }
         }
+        if (!ct.IsCancellationRequested) SetState(EngineState.Parado, "Transmissão parada.");
     }
 
     private async Task<int> RodarUmaVez(AppConfig cfg, bool monitor, CancellationToken ct)
@@ -134,6 +170,8 @@ public sealed class StreamEngine
         using var p = new Process { StartInfo = psi };
         p.Start();
         _proc = p;
+        // Se o Parar chegou enquanto o processo subia, mata na hora (o callback roda já, se ct estiver cancelado).
+        using var reg = ct.Register(() => { try { p.Kill(true); } catch { } });
         try { p.PriorityClass = ProcessPriorityClass.AboveNormal; } catch { }
 
         _ultimoProgresso = DateTime.Now;
@@ -144,18 +182,20 @@ public sealed class StreamEngine
 
         var tOut = LerMedidor(p.StandardOutput.BaseStream, cfg, ct);
         var tErr = LerStderr(p.StandardError, monitor);
-        var tWatch = Vigiar(p, monitor, ct);
+        using var fimVigia = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var tWatch = Vigiar(p, fimVigia.Token);
 
         await p.WaitForExitAsync(CancellationToken.None);
-        await Task.WhenAll(tOut, tErr);
+        fimVigia.Cancel();
+        await Task.WhenAll(tOut, tErr, tWatch);
         _proc = null;
         return p.ExitCode;
     }
 
     /// <summary>Se o progresso parar por 15 s, o FFmpeg está travado: mata para forçar reconexão.</summary>
-    private async Task Vigiar(Process p, bool monitor, CancellationToken ct)
+    private async Task Vigiar(Process p, CancellationToken ct)
     {
-        while (!p.HasExited && !ct.IsCancellationRequested)
+        while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(1000, ct); } catch { return; }
             if ((DateTime.Now - _ultimoProgresso).TotalSeconds > 15)
@@ -233,8 +273,16 @@ public sealed class StreamEngine
                     var srt = total;
                     if (total > _ultimoTotal && State != EngineState.NoAr)
                     {
+                        _conectouNestaExecucao = true;
                         Stats.NoArDesde = DateTime.Now;
-                        Logger.Info("Conectado ao servidor. Enviando áudio.");
+                        Stats.Tentativa = 0;
+                        Stats.ProximaTentativa = null;
+                        if (Stats.UltimaQueda is { } uq && Stats.Quedas > 0)
+                        {
+                            Stats.VoltouEm = DateTime.Now - uq;
+                            Logger.Ok($"Reconectado ao servidor em {Stats.VoltouEm.Value.TotalSeconds:0} s. Enviando áudio.");
+                        }
+                        else Logger.Ok("Conectado ao servidor. Enviando áudio.");
                         SetState(EngineState.NoAr, "No ar.");
                     }
                     var agora = DateTime.Now;
@@ -242,6 +290,7 @@ public sealed class StreamEngine
                     if (dt >= 0.5)
                     {
                         var kbps = (srt - _srtAnterior) * 8 / 1000.0 / dt;
+                        Stats.Kbps = Math.Max(0, kbps);
                         Stats.Bitrate = kbps >= 0 ? $"{kbps:0} kbps" : "-";
                         _srtAnterior = srt;
                         _tAnterior = agora;

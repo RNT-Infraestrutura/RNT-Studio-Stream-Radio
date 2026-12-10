@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>RNT Studio Stream Radio - mockup da interface</title>
+<!-- Réplica do layout de src/RntStudioStreamRadio/UI/MainForm.cs (estado: NO AR). Não é captura do app real. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #3b4a5c; font-family: "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif; font-size: 12px; color: #1b1b1b; }
+  .win { width: 1100px; height: 780px; background: #f0f0f0; border: 1px solid #8a8f96; border-radius: 8px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.45); display: flex; flex-direction: column; }
+  .title { height: 32px; background: #fff; display: flex; align-items: center; padding-left: 10px; border-bottom: 1px solid #e3e3e3; flex: none; }
+  .title .ico { width: 16px; height: 16px; border: 1px solid #5a7fb0; background: linear-gradient(#dfe9f7,#9db8dc); margin-right: 8px; border-radius: 2px; }
+  .title .t { flex: 1; font-size: 12px; }
+  .title .b { width: 46px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #333; }
+  .title .b.x:hover { background: #e81123; }
+  .root { flex: 1; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: 360px 95px minmax(0,1fr); gap: 6px; padding: 8px; min-height: 0; }
+  fieldset { min-width: 0; margin: 0; border: 1px solid #c9c9c9; border-radius: 3px; padding: 6px 8px 8px; min-height: 0; background: #f0f0f0; }
+  legend { padding: 0 4px; color: #1b1b1b; }
+  .span2 { grid-column: 1 / span 2; }
+
+  /* Configuração */
+  .form { display: grid; grid-template-columns: 120px 1fr; row-gap: 6px; align-items: center; }
+  .form label { color: #1b1b1b; }
+  .ctl { height: 23px; border: 1px solid #c6c6c6; background: #f4f4f4; color: #7a7a7a; padding: 3px 6px; border-radius: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctl.combo { position: relative; padding-right: 22px; }
+  .ctl.combo::after { content: "⌄"; position: absolute; right: 6px; top: -1px; font-size: 13px; color: #9a9a9a; }
+  .ctl.num { width: 90px; position: relative; padding-right: 18px; }
+  .ctl.num::after { content: "▴\A▾"; white-space: pre; position: absolute; right: 3px; top: 0; font-size: 8px; line-height: 10px; color: #9a9a9a; }
+  .ctl.short { width: 90px; }
+  .row2 { display: flex; gap: 6px; align-items: center; }
+  .row2 .ctl { flex: 1; }
+  .btn { height: 25px; padding: 0 12px; border: 1px solid #adadad; background: #e1e1e1; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; color: #1b1b1b; }
+  .btn.dis { color: #a0a0a0; border-color: #cfcfcf; background: #ececec; }
+  .chk { display: flex; align-items: center; gap: 6px; height: 20px; }
+  .chk i { width: 13px; height: 13px; border: 1px solid #9a9a9a; background: #fff; display: inline-block; position: relative; }
+  .chk i.on::after { content: "✓"; position: absolute; left: 1px; top: -3px; font-size: 11px; font-style: normal; color: #1b1b1b; }
+  .chk.dis { color: #1b1b1b; }
+  .flags { display: flex; flex-direction: column; gap: 3px; }
+  .placeholder { color: #9a9a9a; font-style: normal; }
+
+  /* Status */
+  .status { display: grid; grid-template-rows: 50px 24px 44px 1fr; height: 100%; }
+  .big { background: #1e9646; color: #fff; font-size: 21px; font-weight: 700; display: flex; align-items: center; justify-content: center; letter-spacing: .5px; }
+  .detail { display: flex; align-items: center; justify-content: center; color: #1b1b1b; }
+  .btns { display: flex; gap: 6px; align-items: center; }
+  .btns .btn { height: 30px; font-size: 13px; }
+  .btn.bold { font-weight: 700; }
+  .q { display: grid; grid-template-columns: 110px 1fr 110px 1fr; row-gap: 6px; padding-top: 6px; align-content: start; }
+  .q .k { color: #696969; }
+  .q .v { font-weight: 700; font-size: 12.5px; }
+  .orange { color: #ff8c00; }
+  .green { color: #2e8b57; }
+
+  /* VU */
+  .vu { background: #18181c; height: 100%; position: relative; padding: 4px 6px 0 18px; }
+  .bar { position: relative; height: 19px; background: #2d2d34; margin-bottom: 4px; overflow: hidden; }
+  .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; }
+  .bar .rms { position: absolute; top: 50%; height: 3px; margin-top: -1px; left: 0; background: rgba(255,255,255,.43); }
+  .bar .hold { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+  .lr { position: absolute; left: 4px; color: #dcdcdc; font-size: 10px; }
+  .scale { position: relative; height: 16px; color: #dcdcdc; font-size: 10px; }
+  .scale span { position: absolute; transform: translateX(-50%); top: 2px; }
+  .scale b { position: absolute; top: -2px; width: 1px; height: 3px; background: #5a5a64; }
+
+  /* Log */
+  .logwrap { display: flex; flex-direction: column; height: 100%; }
+  .logbar { display: flex; gap: 6px; align-items: center; height: 32px; flex: none; }
+  .log { flex: 1; background: #141418; color: #dcdcdc; font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 11.5px; line-height: 16px; padding: 4px 6px; overflow: hidden; white-space: pre; }
+  .w { color: #ffcd5a; } .e { color: #ff6e64; } .f { color: #8caac8; }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="title">
+    <div class="ico"></div><div class="t">RNT Studio Stream Radio 1.0.0</div>
+    <div class="b">&#8212;</div><div class="b">&#9744;</div><div class="b x">&#10005;</div>
+  </div>
+
+  <div class="root">
+    <!-- Configuração da rádio (desabilitada enquanto transmite) -->
+    <fieldset>
+      <legend>Configuração da rádio</legend>
+      <div class="form">
+        <label>Rádio (modelo):</label><div class="ctl combo">Londrina PR (ldn)</div>
+        <label>Entrada de áudio:</label><div class="row2"><div class="ctl combo">Microphone (USB Audio CODEC )</div><span class="btn dis">Atualizar</span></div>
+        <label>Servidor:</label><div class="ctl">srt.exemplo.com</div>
+        <label>Porta:</label><div class="ctl num">50021</div>
+        <label>Stream ID:</label><div class="ctl">rntLondrinaPR</div>
+        <label>Passphrase SRT:</label><div class="row2"><div class="ctl"><span class="placeholder">(salva com segurança — deixe vazio para manter)</span></div><span class="chk"><i></i>mostrar</span></div>
+        <label>Bitrate AAC:</label><div class="ctl combo short">128k</div>
+        <label>Latência SRT (ms):</label><div class="ctl num">2000</div>
+        <label></label>
+        <div class="flags">
+          <span class="chk"><i class="on"></i>Abrir com o Windows</span>
+          <span class="chk"><i class="on"></i>Transmitir automaticamente ao abrir</span>
+          <span><span class="btn dis">Salvar configuração</span></span>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Status do stream -->
+    <fieldset>
+      <legend>Status do stream</legend>
+      <div class="status">
+        <div class="big">● NO AR</div>
+        <div class="detail">No ar.</div>
+        <div class="btns">
+          <span class="btn dis bold">▶&nbsp; Iniciar transmissão</span>
+          <span class="btn">■&nbsp; Parar</span>
+          <span class="btn dis">Testar entrada (sem enviar)</span>
+        </div>
+        <div class="q">
+          <span class="k">No ar há:</span><span class="v">2h 14m 37s</span>
+          <span class="k">Sessão:</span><span class="v">2h 49m 03s</span>
+          <span class="k">Quedas:</span><span class="v orange">1</span>
+          <span class="k">Última queda:</span><span class="v">10/12 08:47:31</span>
+          <span class="k">Bitrate real:</span><span class="v">129 kbps</span>
+          <span class="k">Enviado:</span><span class="v">129.2 MB</span>
+          <span class="k">Velocidade:</span><span class="v">1x</span>
+          <span class="k">Ping servidor:</span><span class="v">18 ms</span>
+          <span class="k">Nível L / R:</span><span class="v">-9.4 / -10.1 dB</span>
+          <span class="k">Alerta:</span><span class="v green">OK</span>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Modulação -->
+    <fieldset class="span2">
+      <legend>Modulação (dBFS) — pico com retenção; faixa clara = RMS</legend>
+      <div class="vu" id="vu">
+        <span class="lr" style="top:7px">L</span>
+        <span class="lr" style="top:31px">R</span>
+        <div class="bar" id="barL"></div>
+        <div class="bar" id="barR"></div>
+        <div class="scale" id="scale"></div>
+      </div>
+    </fieldset>
+
+    <!-- Log -->
+    <fieldset class="span2">
+      <legend>Log</legend>
+      <div class="logwrap">
+        <div class="logbar">
+          <span class="btn">Abrir pasta de logs</span>
+          <span class="btn">Limpar janela</span>
+          <span class="chk"><i class="on"></i>Mostrar mensagens do FFmpeg</span>
+        </div>
+<div class="log">08:12:44 Info   Aplicativo iniciado. FFmpeg: ffmpeg version 9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers
+08:12:44 Info   Configuração: C:\ProgramData\RNT Studio Stream Radio\config.json
+08:12:44 Info   Procurando entradas de áudio...
+08:12:45 Info   2 entrada(s) de áudio encontrada(s): Microphone (USB Audio CODEC ) | Line In (Realtek(R) Audio)
+08:12:45 Info   Iniciando transmissão: Londrina PR -> srt.exemplo.com:50021 (rntLondrinaPR), AAC 128k, latência 2000 ms.
+08:12:45 Info   Executando: ffmpeg -hide_banner -nostdin ... -f mpegts "srt://srt.exemplo.com:50021?mode=caller&amp;streamid=rntLondrinaPR&amp;latency=2000000&amp;...&amp;passphrase=******&amp;pbkeylen=16" ...
+08:12:47 Info   Conectado ao servidor. Enviando áudio.
+<span class="f">08:47:26 Ffmpeg [aost#0:0/aac @ 000001d4c2a8f0c0] Error submitting a packet to the muxer: Input/output error</span>
+<span class="f">08:47:26 Ffmpeg [out#0/mpegts @ 000001d4c2a71b40] Error muxing a packet</span>
+<span class="w">08:47:31 Warn   FFmpeg encerrou (código 251). Queda nº 1. Nova tentativa em 1 s.</span>
+08:47:32 Info   Executando: ffmpeg -hide_banner -nostdin ... (passphrase=******) ...
+08:47:34 Info   Conectado ao servidor. Enviando áudio.</div>
+      </div>
+    </fieldset>
+  </div>
+</div>
+
+<script>
+  // Mesma escala e zonas do VuMeter.cs: -60..0 dBFS; verde até -18, amarelo até -6, vermelho acima.
+  const MIN = -60, MAX = 0;
+  const pct = db => (Math.min(Math.max(db, MIN), MAX) - MIN) / (MAX - MIN) * 100;
+  function bar(el, pk, rms, hold) {
+    const z = (a, b, c) => b > a ? `<div class="fill" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%;background:${c}"></div>` : "";
+    el.innerHTML = z(MIN, Math.min(pk, -18), "#3cc85a") + (pk > -18 ? z(-18, Math.min(pk, -6), "#ebc832") : "") + (pk > -6 ? z(-6, pk, "#e63c32") : "")
+      + `<div class="rms" style="width:${pct(rms)}%"></div><div class="hold" style="left:${pct(hold)}%;background:${hold > -3 ? "red" : "#fff"}"></div>`;
+  }
+  bar(document.getElementById("barL"), -9.4, -19.8, -6.8);
+  bar(document.getElementById("barR"), -10.1, -20.6, -7.5);
+  const sc = document.getElementById("scale");
+  for (const db of [-60, -48, -36, -24, -18, -12, -6, -3, 0]) {
+    const left = `calc(${pct(db)}% )`;
+    sc.innerHTML += `<b style="left:${left}"></b><span style="left:${left}">${db}</span>`;
+  }
+  sc.lastElementChild.style.transform = "translateX(-100%)";
+</script>
+</body>
+</html>
