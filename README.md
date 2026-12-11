@@ -47,7 +47,7 @@ git tag -a v1.0.2 -m "RNT Studio Stream Radio 1.0.2" && git push origin v1.0.2
 ```
 
 **Como a atualização funciona**
-1. O app consulta `https://api.github.com/repos/infraestruturaNT/RNT-Studio-Stream-Radio/releases/latest` (sem token, por isso o repositório precisa ser **público**) e compara a versão da tag com a instalada.
+1. O app consulta `https://api.github.com/repos/RNT-Infraestrutura/RNT-Studio-Stream-Radio/releases/latest` (sem token, por isso o repositório precisa ser **público**) e compara a versão da tag com a instalada. Até a v1.0.9 o endereço era o da conta `infraestruturaNT`, que o GitHub redireciona para a organização; a partir da v1.0.10 o app tenta o endereço novo e, se não achar, o antigo.
 2. Em **Atualizar agora**, baixa o `Setup.exe` para `%LocalAppData%\RNT Studio Stream Radio\updates` e confere o SHA-256 informado pelo GitHub. Arquivo que não confere é descartado.
 3. Abre o instalador em modo silencioso. É o **próprio instalador** que pede a confirmação de administrador do Windows (UAC). Se cancelar, nada muda e a rádio continua no ar.
 4. Antes de trocar os arquivos, o instalador grava o pedido `%ProgramData%\RNT Studio Stream Radio\atualizando`. O app vê o pedido, para a transmissão com calma, responde com `atualizando.ok` e fecha. A rádio fica fora do ar por cerca de 30 s. Se o app não responder, o instalador fecha o que sobrar pelo Restart Manager do Windows.
