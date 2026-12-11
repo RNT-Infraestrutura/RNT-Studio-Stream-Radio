@@ -934,7 +934,7 @@ public partial class MainWindow : Window
         BtnInstall.IsEnabled = BtnCheck.IsEnabled = false;
         try
         {
-            Logger.Info($"Baixando a versão {u.Versao.ToString(3)}…");
+            Logger.Info($"Baixando a versão {u.Versao.ToString(3)} de {u.Origem}…");
             var prog = new Progress<double>(p => UpdSub.Text = $"Baixando… {p.ToString("P0", Br)}");
             var setup = await Updater.BaixarAsync(u, prog);
             Logger.Ok("Download conferido (SHA-256 confere). Confirme a instalação na janela do Windows.");

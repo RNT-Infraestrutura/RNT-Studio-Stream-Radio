@@ -50,7 +50,7 @@ public static class AtualizacaoAgendada
             var u = Updater.VerificarAsync().GetAwaiter().GetResult();
             if (u is null) { Logger.Info("Nenhuma versão nova."); return 0; }
 
-            Logger.Info($"Baixando a versão {u.Versao.ToString(3)}…");
+            Logger.Info($"Baixando a versão {u.Versao.ToString(3)} de {u.Origem}…");
             var setup = Updater.BaixarAsync(u, null).GetAwaiter().GetResult();
             Logger.Ok($"Download conferido (SHA-256). Instalando a versão {u.Versao.ToString(3)}.");
             // Só inicia o instalador e sai: este processo roda o exe de {app}, que o instalador precisa substituir.

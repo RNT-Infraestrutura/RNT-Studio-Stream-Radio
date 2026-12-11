@@ -10,7 +10,13 @@ using System.Text.RegularExpressions;
 namespace RntStudioStreamRadio.Core;
 
 /// <summary>Versão nova encontrada nas Releases do GitHub.</summary>
-public sealed record UpdateInfo(Version Versao, string Arquivo, string Url, long Tamanho, string Sha256, string Pagina);
+public sealed record UpdateInfo(Version Versao, string Arquivo, string Url, long Tamanho, string Sha256, string Pagina)
+{
+    /// <summary>Dono/repositório de onde veio a Release (ex.: RNT-Infraestrutura/RNT-Studio-Stream-Radio), tirado da página.</summary>
+    public string Origem =>
+        Uri.TryCreate(Pagina, UriKind.Absolute, out var u) && u.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries) is { Length: >= 2 } p
+            ? $"{p[0]}/{p[1]}" : "desconhecida";
+}
 
 public sealed class UpdateException(string msg) : Exception(msg);
 
